@@ -7,6 +7,7 @@ local CoreGui = game:GetService("CoreGui")
 local RunService = game:GetService("RunService")
 local Stats = game:GetService("Stats")
 local TeleportService = game:GetService("TeleportService")
+local Lighting = game:GetService("Lighting")
 
 local LocalPlayer = Players.LocalPlayer
 local getgenv = getgenv or function() return _G end
@@ -28,26 +29,30 @@ local gethui = missing("function", gethui or get_hidden_gui, nil)
 
 local LOAD_START_TIME = tick()
 
--- Embedded Lucide icons (rbxassetid) — no external loadstring
+-- Hardcoded Lucide icons (rbxassetid) — no external loadstring dependency
 local LucideAssets = {
 	["lucide-bell"] = "rbxassetid://10709775704",
 	["lucide-bell-ring"] = "rbxassetid://10709775560",
 	["lucide-box"] = "rbxassetid://10709782497",
 	["lucide-check"] = "rbxassetid://10709790644",
+	["lucide-check-circle"] = "rbxassetid://10709790387",
 	["lucide-check-square"] = "rbxassetid://10709790537",
 	["lucide-chevron-down"] = "rbxassetid://10709790948",
 	["lucide-chevron-up"] = "rbxassetid://10709791523",
-	["lucide-external-link"] = "rbxassetid://10723346684",
+	["lucide-chevron-left"] = "rbxassetid://10709791281",
+	["lucide-chevron-right"] = "rbxassetid://10709791437",
 	["lucide-eye"] = "rbxassetid://10723346959",
+	["lucide-external-link"] = "rbxassetid://10723346684",
 	["lucide-home"] = "rbxassetid://10723407389",
 	["lucide-maximize"] = "rbxassetid://10734886735",
 	["lucide-minus"] = "rbxassetid://10734896206",
 	["lucide-move-diagonal-2"] = "rbxassetid://10734898934",
-	["lucide-search"] = "rbxassetid://10734943674",
 	["lucide-settings"] = "rbxassetid://10734950309",
 	["lucide-snowflake"] = "rbxassetid://10734964600",
-	["lucide-x"] = "rbxassetid://10747384394",
 	["lucide-user"] = "rbxassetid://10747373176",
+	["lucide-search"] = "rbxassetid://10734943674",
+	["lucide-x"] = "rbxassetid://10747384394",
+	["lucide-circle"] = "rbxassetid://10709798174",
 }
 
 local function Lucide(name)
@@ -55,7 +60,7 @@ local function Lucide(name)
 	if not string.find(name, "lucide-", 1, true) then
 		key = "lucide-" .. name
 	end
-	return LucideAssets[key] or ""
+	return LucideAssets[key] or LucideAssets["lucide-box"] or ""
 end
 
 local Library = {
@@ -65,9 +70,9 @@ local Library = {
 	Theme = {
 		-- Liquid glass frosted panels
 		Main = Color3.fromRGB(10, 10, 14),
-		TopBar = Color3.fromRGB(14, 14, 20),
+		TopBar = Color3.fromRGB(18, 18, 24),
 		Card = Color3.fromRGB(16, 16, 22),
-		Element = Color3.fromRGB(24, 24, 32),
+		Element = Color3.fromRGB(28, 28, 36),
 		Border = Color3.fromRGB(80, 80, 95),
 		Shadow = Color3.fromRGB(0, 0, 0),
 		Accent = Color3.fromRGB(200, 200, 210),
@@ -190,40 +195,6 @@ local function TrackIcon(img)
 	img.ImageColor3 = Library.Theme.Accent
 	return img
 end
-
--- Hover zoom (icon only) + click pulse for interactive icons
-local function AttachIconHoverPulse(iconLabel, button)
-	if not iconLabel then return end
-	local baseSize = iconLabel.Size
-	local basePos = iconLabel.Position
-	local function zoom(factor)
-		local w = baseSize.X.Offset * factor
-		local h = baseSize.Y.Offset * factor
-		local dx = (baseSize.X.Offset - w) * 0.5
-		local dy = (baseSize.Y.Offset - h) * 0.5
-		TweenService:Create(iconLabel, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-			Size = UDim2.fromOffset(w, h),
-			Position = UDim2.new(basePos.X.Scale, basePos.X.Offset + dx, basePos.Y.Scale, basePos.Y.Offset + dy),
-		}):Play()
-	end
-	local host = button or iconLabel
-	host.MouseEnter:Connect(function() zoom(1.22) end)
-	host.MouseLeave:Connect(function() zoom(1) end)
-	if button and button:IsA("GuiButton") then
-		button.MouseButton1Click:Connect(function()
-			zoom(1.35)
-			task.delay(0.1, function()
-				if iconLabel and iconLabel.Parent then zoom(1.22) end
-			end)
-			task.delay(0.2, function()
-				if iconLabel and iconLabel.Parent then
-					-- leave hover state to MouseLeave; if still hovering stay slightly larger
-				end
-			end)
-		end)
-	end
-end
-Library._AttachIconHoverPulse = AttachIconHoverPulse
 
 local function ApplyAccent()
 	for _, img in ipairs(Library.IconImages) do
@@ -444,24 +415,21 @@ function Library:CreateWindow(Config)
 		Parent = ParentGui,
 	})
 	ScreenGui:SetAttribute("ElysianUI", true)
+
+	-- Screen blur when UI is open
+	local LibraryBlur = Lighting:FindFirstChild("ElysianBlur")
+	if LibraryBlur then LibraryBlur:Destroy() end
+	LibraryBlur = Instance.new("BlurEffect")
+	LibraryBlur.Name = "ElysianBlur"
+	LibraryBlur.Size = 0
+	LibraryBlur.Parent = Lighting
+	Library._BlurEffect = LibraryBlur
+	-- Fade in blur since UI starts open
+	TweenService:Create(LibraryBlur, TweenInfo.new(0.25, Enum.EasingStyle.Linear), { Size = 12 }):Play()
+
 	pcall(function()
 		if syn and syn.protect_gui then syn.protect_gui(ScreenGui) end
 	end)
-
-	-- Screen blur while UI is open
-	local Lighting = game:GetService("Lighting")
-	local UiBlur = Instance.new("BlurEffect")
-	UiBlur.Name = "ElysianUIBlur"
-	UiBlur.Size = 0
-	UiBlur.Enabled = true
-	UiBlur.Parent = Lighting
-	Library._UiBlur = UiBlur
-	local function setBlurEnabled(on)
-		if not UiBlur or not UiBlur.Parent then return end
-		local target = on and 18 or 0
-		TweenService:Create(UiBlur, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = target }):Play()
-	end
-	Library._SetBlurEnabled = setBlurEnabled
 
 	local MasterContainer = Create("Frame", {
 		Name = "MasterContainer", Size = UDim2.fromOffset(680, 520),
@@ -482,7 +450,7 @@ function Library:CreateWindow(Config)
 		Size = UDim2.fromOffset(142, 40),
 		Position = UDim2.new(0, 0, 0.5, -20),
 		BackgroundColor3 = Library.Theme.Main,
-		BackgroundTransparency = 0.68,
+		BackgroundTransparency = 0.50,
 		BorderSizePixel = 0,
 		ZIndex = 5,
 		Parent = TopBar,
@@ -501,13 +469,6 @@ function Library:CreateWindow(Config)
 		Parent = TitleOverlay,
 	})
 	TrackIcon(TitleIcon)
-	-- Title is not a button; mild hover only
-	TitleOverlay.MouseEnter:Connect(function()
-		TweenService:Create(TitleIcon, TweenInfo.new(0.12), { Size = UDim2.fromOffset(26, 26), Position = UDim2.new(0, 10, 0.5, -13) }):Play()
-	end)
-	TitleOverlay.MouseLeave:Connect(function()
-		TweenService:Create(TitleIcon, TweenInfo.new(0.12), { Size = UDim2.fromOffset(22, 22), Position = UDim2.new(0, 12, 0.5, -11) }):Play()
-	end)
 	local TitleLabel = Create("TextLabel", {
 		Size = UDim2.new(1, -42, 1, 0),
 		Position = UDim2.fromOffset(38, 0),
@@ -616,7 +577,7 @@ function Library:CreateWindow(Config)
 			Size = UDim2.fromOffset(40, 40),
 			Position = UDim2.new(1, xOffset, 0.5, -20),
 			BackgroundColor3 = Library.Theme.Main,
-			BackgroundTransparency = 0.68,
+			BackgroundTransparency = 0.50,
 			Text = "",
 			AutoButtonColor = false,
 			Parent = parent,
@@ -639,7 +600,6 @@ function Library:CreateWindow(Config)
 			BackgroundTransparency = 1, Image = bellImg, Parent = BellBtn,
 		})
 		TrackIcon(BellIcon)
-		AttachIconHoverPulse(BellIcon, BellBtn)
 	else
 		local BellTxt = Create("TextLabel", {
 			Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
@@ -661,7 +621,6 @@ function Library:CreateWindow(Config)
 			BackgroundTransparency = 1, Image = minusImg, Parent = CloseBtn,
 		})
 		TrackIcon(MinusIcon)
-		AttachIconHoverPulse(MinusIcon, CloseBtn)
 	else
 		MinusTxt = Create("TextLabel", {
 			Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
@@ -708,327 +667,13 @@ function Library:CreateWindow(Config)
 		if Library._UpdateCursorState then Library._UpdateCursorState() end
 	end)
 
-	-- Notification Logs panel (full-width groupbox style with search + clear)
-	local LogPanelOpen = false
-	local LogPanel = Create("Frame", {
-		Name = "NotificationLogPanel",
-		Size = UDim2.fromOffset(420, 460),
-		Position = UDim2.new(1, -440, 0, 56),
-		AnchorPoint = Vector2.new(0, 0),
-		BackgroundColor3 = Library.Theme.Main,
-		BackgroundTransparency = 0.28,
-		Visible = false,
-		ZIndex = 250,
-		Parent = ScreenGui,
-	})
-	Corner(LogPanel, 12)
-	DualStroke(LogPanel, 0.4, 0.65)
-	TrackGlassBg(LogPanel)
-
-	local LogHeader = Create("Frame", {
-		Size = UDim2.new(1, 0, 0, 40),
-		BackgroundColor3 = Library.Theme.Main,
-		BackgroundTransparency = 0.35,
-		BorderSizePixel = 0,
-		ZIndex = 251,
-		Parent = LogPanel,
-	})
-	Corner(LogHeader, 12)
-	Create("Frame", {
-		Size = UDim2.new(1, 0, 0, 12),
-		Position = UDim2.new(0, 0, 1, -12),
-		BackgroundColor3 = Library.Theme.Main,
-		BackgroundTransparency = 0.35,
-		BorderSizePixel = 0,
-		ZIndex = 251,
-		Parent = LogHeader,
-	})
-	TrackGlassBg(LogHeader)
-
-	local LogTitle = Create("TextLabel", {
-		Size = UDim2.new(1, -48, 1, 0),
-		Position = UDim2.fromOffset(14, 0),
-		BackgroundTransparency = 1,
-		Text = "Notify Viewer",
-		TextSize = 14,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		ZIndex = 252,
-		Parent = LogHeader,
-	})
-	TrackText(LogTitle)
-	LogTitle.Font = Enum.Font.GothamBold
-
-	local LogCloseBtn = Create("TextButton", {
-		Size = UDim2.fromOffset(24, 24),
-		Position = UDim2.new(1, -32, 0.5, -12),
-		BackgroundColor3 = Library.Theme.Element,
-		BackgroundTransparency = 0.3,
-		Text = "×",
-		TextSize = 16,
-		ZIndex = 252,
-		Parent = LogHeader,
-	})
-	Corner(LogCloseBtn, 6)
-	TrackText(LogCloseBtn)
-
-	-- Drag by header
-	do
-		local logDragging, logDragStart, logStartPos
-		LogHeader.InputBegan:Connect(function(input)
-			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-				logDragging = true
-				logDragStart = input.Position
-				logStartPos = LogPanel.Position
-			end
-		end)
-		track(UserInputService.InputChanged:Connect(function(input)
-			if logDragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-				local delta = input.Position - logDragStart
-				LogPanel.Position = UDim2.new(
-					logStartPos.X.Scale, logStartPos.X.Offset + delta.X,
-					logStartPos.Y.Scale, logStartPos.Y.Offset + delta.Y
-				)
-			end
-		end))
-		track(UserInputService.InputEnded:Connect(function(input)
-			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-				logDragging = false
-			end
-		end))
-	end
-
-	-- Main content groupbox area (fills body)
-	local LogBody = Create("Frame", {
-		Size = UDim2.new(1, -16, 1, -96),
-		Position = UDim2.fromOffset(8, 44),
-		BackgroundColor3 = Library.Theme.Card,
-		BackgroundTransparency = 0.28,
-		ZIndex = 251,
-		Parent = LogPanel,
-	})
-	Corner(LogBody, 10)
-	DualStroke(LogBody, 0.5, 0.7)
-	TrackGroupboxBg(LogBody)
-
-	local LogScroll = Create("ScrollingFrame", {
-		Size = UDim2.new(1, -12, 1, -12),
-		Position = UDim2.fromOffset(6, 6),
-		BackgroundTransparency = 1,
-		ScrollBarThickness = 3,
-		ScrollBarImageColor3 = Library.Theme.Accent,
-		CanvasSize = UDim2.new(0, 0, 0, 0),
-		AutomaticCanvasSize = Enum.AutomaticSize.Y,
-		BorderSizePixel = 0,
-		ZIndex = 252,
-		Parent = LogBody,
-	})
-	Create("UIListLayout", {
-		Padding = UDim.new(0, 8),
-		SortOrder = Enum.SortOrder.LayoutOrder,
-		Parent = LogScroll,
-	})
-	Create("UIPadding", {
-		PaddingTop = UDim.new(0, 4),
-		PaddingBottom = UDim.new(0, 8),
-		PaddingLeft = UDim.new(0, 4),
-		PaddingRight = UDim.new(0, 4),
-		Parent = LogScroll,
-	})
-
-	-- Bottom bar: Search + Clear All (inside panel, matching reference)
-	local LogBottom = Create("Frame", {
-		Size = UDim2.new(1, -16, 0, 36),
-		Position = UDim2.new(0, 8, 1, -44),
-		BackgroundTransparency = 1,
-		ZIndex = 252,
-		Parent = LogPanel,
-	})
-
-	local SearchBox = Create("TextBox", {
-		Size = UDim2.new(1, -100, 1, 0),
-		Position = UDim2.fromOffset(0, 0),
-		BackgroundColor3 = Library.Theme.Element,
-		BackgroundTransparency = 0.25,
-		Text = "",
-		PlaceholderText = "Search...",
-		PlaceholderColor3 = Library.Theme.SubText,
-		TextSize = 13,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		ClearTextOnFocus = false,
-		ZIndex = 253,
-		Parent = LogBottom,
-	})
-	Corner(SearchBox, 8)
-	Stroke(SearchBox, 0.6)
-	TrackText(SearchBox)
-	Create("UIPadding", {
-		PaddingLeft = UDim.new(0, 12),
-		PaddingRight = UDim.new(0, 12),
-		Parent = SearchBox,
-	})
-
-	local LogClearBtn = Create("TextButton", {
-		Size = UDim2.fromOffset(88, 36),
-		Position = UDim2.new(1, -88, 0, 0),
-		BackgroundColor3 = Library.Theme.Element,
-		BackgroundTransparency = 0.25,
-		Text = "Clear All",
-		TextSize = 13,
-		ZIndex = 253,
-		Parent = LogBottom,
-	})
-	Corner(LogClearBtn, 8)
-	Stroke(LogClearBtn, 0.6)
-	TrackText(LogClearBtn)
-
-	local currentSearch = ""
-
-	local function rebuildNotificationLog()
-		for _, child in ipairs(LogScroll:GetChildren()) do
-			if child:IsA("Frame") then child:Destroy() end
-		end
-		local list = Library.NotificationLog or {}
-		local query = string.lower(currentSearch or "")
-		for i = #list, 1, -1 do
-			local entry = list[i]
-			local text = tostring(entry.Text or "")
-			local title = tostring(entry.Title or "")
-			local timeStr = tostring(entry.Time or "")
-			local matches = true
-			if query ~= "" then
-				local hay = string.lower(title .. " " .. text .. " " .. timeStr)
-				if not string.find(hay, query, 1, true) then
-					matches = false
-				end
-			end
-			if not matches then
-				-- skip non-matching entry
-			else
-			local row = Create("Frame", {
-				Size = UDim2.new(1, -4, 0, 0),
-				AutomaticSize = Enum.AutomaticSize.Y,
-				BackgroundColor3 = Library.Theme.Element,
-				BackgroundTransparency = 0.35,
-				LayoutOrder = (#list - i + 1),
-				ZIndex = 253,
-				Parent = LogScroll,
-			})
-			Corner(row, 8)
-			Stroke(row, 0.65)
-			Create("UIPadding", {
-				PaddingTop = UDim.new(0, 10),
-				PaddingBottom = UDim.new(0, 10),
-				PaddingLeft = UDim.new(0, 12),
-				PaddingRight = UDim.new(0, 12),
-				Parent = row,
-			})
-			-- Title row with check + time
-			local topRow = Create("Frame", {
-				Size = UDim2.new(1, 0, 0, 16),
-				BackgroundTransparency = 1,
-				ZIndex = 254,
-				Parent = row,
-			})
-			local checkLbl = Create("TextLabel", {
-				Size = UDim2.fromOffset(16, 16),
-				BackgroundTransparency = 1,
-				Text = "✓",
-				TextSize = 13,
-				TextColor3 = Library.Theme.Accent,
-				ZIndex = 254,
-				Parent = topRow,
-			})
-			TrackText(checkLbl)
-			checkLbl.TextColor3 = Library.Theme.Accent
-			local titleLbl = Create("TextLabel", {
-				Size = UDim2.new(1, -60, 1, 0),
-				Position = UDim2.fromOffset(18, 0),
-				BackgroundTransparency = 1,
-				Text = (title ~= "" and title ~= "Elysian") and title or "Notification",
-				TextSize = 13,
-				TextXAlignment = Enum.TextXAlignment.Left,
-				Font = Enum.Font.GothamBold,
-				ZIndex = 254,
-				Parent = topRow,
-			})
-			TrackText(titleLbl)
-			local timeLbl = Create("TextLabel", {
-				Size = UDim2.fromOffset(50, 16),
-				Position = UDim2.new(1, -50, 0, 0),
-				BackgroundTransparency = 1,
-				Text = timeStr,
-				TextSize = 11,
-				TextXAlignment = Enum.TextXAlignment.Right,
-				TextColor3 = Library.Theme.SubText,
-				ZIndex = 254,
-				Parent = topRow,
-			})
-			TrackText(timeLbl)
-			timeLbl.TextColor3 = Library.Theme.SubText
-			local msgLbl = Create("TextLabel", {
-				Size = UDim2.new(1, 0, 0, 0),
-				AutomaticSize = Enum.AutomaticSize.Y,
-				Position = UDim2.fromOffset(0, 18),
-				BackgroundTransparency = 1,
-				Text = text,
-				TextSize = 12,
-				TextWrapped = true,
-				TextXAlignment = Enum.TextXAlignment.Left,
-				RichText = true,
-				ZIndex = 254,
-				Parent = row,
-			})
-			TrackText(msgLbl)
-			end
-		end
-	end
-
-	SearchBox:GetPropertyChangedSignal("Text"):Connect(function()
-		currentSearch = SearchBox.Text or ""
-		rebuildNotificationLog()
-	end)
-
-	local function setLogPanelVisible(vis)
-		LogPanelOpen = vis and true or false
-		LogPanel.Visible = LogPanelOpen
-		if LogPanelOpen then
-			rebuildNotificationLog()
-		end
-	end
-
-	BellBtn.MouseButton1Click:Connect(function()
-		pcall(function()
-			if Library._PlayClickSound then Library._PlayClickSound() end
-		end)
-		setLogPanelVisible(not LogPanelOpen)
-	end)
-	LogCloseBtn.MouseButton1Click:Connect(function()
-		setLogPanelVisible(false)
-	end)
-	LogClearBtn.MouseButton1Click:Connect(function()
-		table.clear(Library.NotificationLog)
-		rebuildNotificationLog()
-	end)
-
-	Library._PushNotificationLog = function(title, content)
-		local t = os.date("%H:%M:%S")
-		local text = tostring(content or "")
-		table.insert(Library.NotificationLog, { Time = t, Text = text, Title = tostring(title or "") })
-		while #Library.NotificationLog > 100 do
-			table.remove(Library.NotificationLog, 1)
-		end
-		if LogPanelOpen then
-			rebuildNotificationLog()
-		end
-	end
-
 	-- Give tab strip a bit more room for the extra button
 	TabButtonsHolder.Size = UDim2.new(1, -280, 1, 0)
 
 
 	local BodyFrame = Create("Frame", {
 		Name = "BodyFrame", Size = UDim2.new(1, 0, 1, -56), Position = UDim2.fromOffset(0, 56),
-		BackgroundColor3 = Library.Theme.Main, BackgroundTransparency = 0.32,
+		BackgroundColor3 = Library.Theme.Main, BackgroundTransparency = 0.45,
 		BorderSizePixel = 0, ClipsDescendants = true, Parent = MasterContainer,
 	})
 	local BodyFrameCorner = Corner(BodyFrame, 12)
@@ -1055,12 +700,255 @@ function Library:CreateWindow(Config)
 		else BgImage.Image = "" BgImage.Visible = false end
 	end
 
-	-- Footer removed
+	local Window = { Tabs = {} }
 
 	local ContentHolder = Create("Frame", {
-		Size = UDim2.new(1, -20, 1, -16), Position = UDim2.fromOffset(10, 10),
+		Size = UDim2.new(1, -20, 1, -16), Position = UDim2.fromOffset(10, 8),
 		BackgroundTransparency = 1, ZIndex = 2, Parent = BodyFrame,
 	})
+
+	-- ========== Notification Viewer (inside main body) ==========
+	Library.NotificationLog = Library.NotificationLog or {}
+	local LogViewerOpen = false
+
+	local NotifyViewerFrame = Create("Frame", {
+		Name = "NotifyViewerFrame",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Visible = false,
+		ZIndex = 10,
+		Parent = ContentHolder,
+	})
+
+	local NotifyBox = Create("Frame", {
+		Size = UDim2.new(1, 0, 1, -48),
+		Position = UDim2.fromOffset(0, 0),
+		BackgroundColor3 = Library.Theme.Card,
+		BackgroundTransparency = 0.40,
+		BorderSizePixel = 0,
+		ZIndex = 11,
+		Parent = NotifyViewerFrame,
+	})
+	Corner(NotifyBox, 12)
+	DualStroke(NotifyBox, 0.5, 0.72)
+	TrackGroupboxBg(NotifyBox)
+
+	local NotifyHeader = Create("Frame", {
+		Size = UDim2.new(1, 0, 0, 28),
+		BackgroundTransparency = 1,
+		ZIndex = 12,
+		Parent = NotifyBox,
+	})
+	local NotifyTitleIcon = Create("ImageLabel", {
+		Size = UDim2.fromOffset(16, 16),
+		Position = UDim2.fromOffset(12, 6),
+		BackgroundTransparency = 1,
+		Image = Lucide("bell"),
+		ZIndex = 13,
+		Parent = NotifyHeader,
+	})
+	TrackIcon(NotifyTitleIcon)
+	local NotifyTitle = Create("TextLabel", {
+		Size = UDim2.new(1, -40, 1, 0),
+		Position = UDim2.fromOffset(34, 0),
+		BackgroundTransparency = 1,
+		Text = "Notification Viewer",
+		TextSize = 14,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		ZIndex = 13,
+		Parent = NotifyHeader,
+	})
+	TrackText(NotifyTitle)
+	NotifyTitle.Font = Enum.Font.GothamBold
+
+	local NotifyScroll = Create("ScrollingFrame", {
+		Size = UDim2.new(1, -16, 1, -40),
+		Position = UDim2.fromOffset(8, 32),
+		BackgroundTransparency = 1,
+		ScrollBarThickness = 3,
+		ScrollBarImageColor3 = Library.Theme.Accent,
+		CanvasSize = UDim2.new(0, 0, 0, 0),
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		BorderSizePixel = 0,
+		ZIndex = 12,
+		Parent = NotifyBox,
+	})
+	Create("UIListLayout", {
+		Padding = UDim.new(0, 6),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Parent = NotifyScroll,
+	})
+	Create("UIPadding", {
+		PaddingTop = UDim.new(0, 4),
+		PaddingBottom = UDim.new(0, 8),
+		PaddingLeft = UDim.new(0, 2),
+		PaddingRight = UDim.new(0, 2),
+		Parent = NotifyScroll,
+	})
+
+	local SearchRow = Create("Frame", {
+		Size = UDim2.new(1, 0, 0, 40),
+		Position = UDim2.new(0, 0, 1, -44),
+		BackgroundTransparency = 1,
+		ZIndex = 12,
+		Parent = NotifyViewerFrame,
+	})
+	local SearchBox = Create("TextBox", {
+		Size = UDim2.new(1, -100, 0, 34),
+		Position = UDim2.fromOffset(0, 3),
+		BackgroundColor3 = Library.Theme.Card,
+		BackgroundTransparency = 0.35,
+		Text = "",
+		PlaceholderText = "Search...",
+		TextSize = 13,
+		ClearTextOnFocus = false,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		ZIndex = 13,
+		Parent = SearchRow,
+	})
+	Corner(SearchBox, 8)
+	Stroke(SearchBox, 0.6)
+	TrackText(SearchBox)
+	TrackElementBg(SearchBox)
+	Create("UIPadding", {
+		PaddingLeft = UDim.new(0, 12),
+		PaddingRight = UDim.new(0, 12),
+		Parent = SearchBox,
+	})
+
+	local ClearAllBtn = Create("TextButton", {
+		Size = UDim2.fromOffset(90, 34),
+		Position = UDim2.new(1, -90, 0, 3),
+		BackgroundColor3 = Library.Theme.Card,
+		BackgroundTransparency = 0.35,
+		Text = "Clear All",
+		TextSize = 13,
+		AutoButtonColor = false,
+		ZIndex = 13,
+		Parent = SearchRow,
+	})
+	Corner(ClearAllBtn, 8)
+	Stroke(ClearAllBtn, 0.6)
+	TrackText(ClearAllBtn)
+	TrackElementBg(ClearAllBtn)
+
+	local function rebuildNotificationLog(filter)
+		for _, child in ipairs(NotifyScroll:GetChildren()) do
+			if child:IsA("Frame") then child:Destroy() end
+		end
+		local list = Library.NotificationLog or {}
+		local q = (filter or ""):lower():gsub("%s+", "")
+		for i = #list, 1, -1 do
+			local entry = list[i]
+			local hay = ((entry.Text or "") .. " " .. (entry.Title or "") .. " " .. (entry.Time or "")):lower()
+			if q ~= "" and not string.find(hay, q, 1, true) then
+				-- skip
+			else
+				local row = Create("Frame", {
+					Size = UDim2.new(1, -4, 0, 0),
+					AutomaticSize = Enum.AutomaticSize.Y,
+					BackgroundColor3 = Library.Theme.Element,
+					BackgroundTransparency = 0.35,
+					LayoutOrder = (#list - i + 1),
+					ZIndex = 13,
+					Parent = NotifyScroll,
+				})
+				Corner(row, 8)
+				Stroke(row, 0.7)
+				Create("UIPadding", {
+					PaddingTop = UDim.new(0, 8),
+					PaddingBottom = UDim.new(0, 8),
+					PaddingLeft = UDim.new(0, 10),
+					PaddingRight = UDim.new(0, 10),
+					Parent = row,
+				})
+				local timeLbl = Create("TextLabel", {
+					Size = UDim2.new(1, 0, 0, 14),
+					BackgroundTransparency = 1,
+					Text = entry.Time or "",
+					TextSize = 11,
+					TextXAlignment = Enum.TextXAlignment.Left,
+					TextColor3 = Library.Theme.SubText,
+					ZIndex = 14,
+					Parent = row,
+				})
+				TrackText(timeLbl)
+				timeLbl.TextColor3 = Library.Theme.SubText
+				local msgLbl = Create("TextLabel", {
+					Size = UDim2.new(1, 0, 0, 0),
+					AutomaticSize = Enum.AutomaticSize.Y,
+					Position = UDim2.fromOffset(0, 16),
+					BackgroundTransparency = 1,
+					Text = entry.Text or "",
+					TextSize = 13,
+					TextWrapped = true,
+					TextXAlignment = Enum.TextXAlignment.Left,
+					RichText = true,
+					ZIndex = 14,
+					Parent = row,
+				})
+				TrackText(msgLbl)
+			end
+		end
+	end
+
+	local function setLogViewerVisible(vis)
+		LogViewerOpen = vis and true or false
+		NotifyViewerFrame.Visible = LogViewerOpen
+		if LogViewerOpen then
+			rebuildNotificationLog(SearchBox.Text)
+			for _, t in pairs(Window.Tabs or {}) do
+				if t.Page then t.Page.Visible = false end
+				if t.Btn then
+					TweenService:Create(t.Btn, TweenInfo.new(0.18), { BackgroundTransparency = 0.50 }):Play()
+				end
+			end
+		else
+			-- restore the most recently selected tab (lowest transparency / active)
+			local active = nil
+			for _, t in pairs(Window.Tabs or {}) do
+				if t.Btn and (not active or t.Btn.BackgroundTransparency < active.Btn.BackgroundTransparency) then
+					active = t
+				end
+			end
+			if active and active.Page then
+				active.Page.Visible = true
+				TweenService:Create(active.Btn, TweenInfo.new(0.18), { BackgroundTransparency = 0.4 }):Play()
+			elseif Window.Tabs and Window.Tabs[1] then
+				Window.Tabs[1].Page.Visible = true
+				TweenService:Create(Window.Tabs[1].Btn, TweenInfo.new(0.18), { BackgroundTransparency = 0.4 }):Play()
+			end
+		end
+	end
+
+	SearchBox:GetPropertyChangedSignal("Text"):Connect(function()
+		if LogViewerOpen then rebuildNotificationLog(SearchBox.Text) end
+	end)
+	ClearAllBtn.MouseButton1Click:Connect(function()
+		table.clear(Library.NotificationLog)
+		rebuildNotificationLog(SearchBox.Text)
+	end)
+	BellBtn.MouseButton1Click:Connect(function()
+		pcall(function() if Library._PlayClickSound then Library._PlayClickSound() end end)
+		setLogViewerVisible(not LogViewerOpen)
+	end)
+
+	Library._PushNotificationLog = function(title, contentText)
+		local t = os.date("%H:%M:%S")
+		local text = tostring(contentText or "")
+		if title and tostring(title) ~= "" and tostring(title) ~= "Elysian" then
+			text = tostring(title) .. " · " .. text
+		end
+		table.insert(Library.NotificationLog, { Time = t, Text = text, Title = tostring(title or "") })
+		while #Library.NotificationLog > 100 do
+			table.remove(Library.NotificationLog, 1)
+		end
+		if LogViewerOpen then rebuildNotificationLog(SearchBox.Text) end
+	end
+	Library._SetLogViewerVisible = setLogViewerVisible
+	Library._IsLogViewerOpen = function() return LogViewerOpen end
+	-- ========== end Notification Viewer ==========
+
 
 	-- Reverie / Obsidian notification area (top-right)
 	local NotifHolder = Create("Frame", {
@@ -1094,6 +982,7 @@ function Library:CreateWindow(Config)
 		end
 		local dur = tonumber(config.Duration or config.Time or 3) or 3
 
+		-- Store in Notification Logs panel
 		if Library._PushNotificationLog then
 			pcall(Library._PushNotificationLog, title, content)
 		end
@@ -1104,7 +993,7 @@ function Library:CreateWindow(Config)
 			Size = UDim2.new(1, 0, 0, cardHeight),
 			Position = UDim2.fromOffset(310, 0),
 			BackgroundColor3 = Library.Theme.TopBar,
-			BackgroundTransparency = 0.12,
+			BackgroundTransparency = 0.18,
 			Parent = NotifHolder,
 		})
 		Corner(Card, 8) Stroke(Card, 0.55)
@@ -1128,7 +1017,7 @@ function Library:CreateWindow(Config)
 		end
 
 		local T = Create("TextLabel", {
-			Size = UDim2.new(1, -contentX - 12, 0, 18),
+			Size = UDim2.new(1, -contentX - 48, 0, 18),
 			Position = UDim2.fromOffset(contentX, 6),
 			BackgroundTransparency = 1,
 			Text = tostring(title),
@@ -1139,6 +1028,19 @@ function Library:CreateWindow(Config)
 		})
 		TrackText(T)
 		T.Font = Enum.Font.GothamBold
+
+		-- Timer (seconds remaining) top-right, Obsidian-style
+		local TimerLbl = Create("TextLabel", {
+			Size = UDim2.fromOffset(40, 18),
+			Position = UDim2.new(1, -44, 0, 6),
+			BackgroundTransparency = 1,
+			Text = string.format("%.0fs", dur),
+			TextSize = 12,
+			TextXAlignment = Enum.TextXAlignment.Right,
+			Parent = Card,
+		})
+		TrackText(TimerLbl)
+		TimerLbl.TextColor3 = Library.Theme.SubText
 
 		local L = Create("TextLabel", {
 			Size = UDim2.new(1, -contentX - 8, 0, 28),
@@ -1154,7 +1056,7 @@ function Library:CreateWindow(Config)
 		})
 		TrackText(L)
 
-		-- Progress bar: shrinks from both sides toward the middle
+		-- Progress bar at bottom: shrinks from both sides toward the middle
 		local BarBg = Create("Frame", {
 			Size = UDim2.new(1, -12, 0, 3),
 			Position = UDim2.new(0, 6, 1, -7),
@@ -1165,15 +1067,17 @@ function Library:CreateWindow(Config)
 		})
 		Corner(BarBg, 2)
 		local BarFill = Create("Frame", {
-			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 0, 0),
 			Size = UDim2.new(1, 0, 1, 0),
+			Position = UDim2.new(0, 0, 0, 0),
+			AnchorPoint = Vector2.new(0.5, 0),
 			BackgroundColor3 = Library.Theme.Accent,
 			BorderSizePixel = 0,
 			Parent = BarBg,
 		})
+		BarFill.Position = UDim2.new(0.5, 0, 0, 0)
 		Corner(BarFill, 2)
 
+		-- Notification sound (same as Test Notification)
 		pcall(function()
 			local sound = Instance.new("Sound")
 			sound.Name = "ElysianNotifySound"
@@ -1185,6 +1089,7 @@ function Library:CreateWindow(Config)
 		end)
 
 		local startT = tick()
+		local remaining = dur
 		local timerConn
 		timerConn = RunService.Heartbeat:Connect(function()
 			if Library.Unloaded or not Card or not Card.Parent then
@@ -1192,9 +1097,13 @@ function Library:CreateWindow(Config)
 				return
 			end
 			local elapsed = tick() - startT
+			remaining = math.max(0, dur - elapsed)
+			TimerLbl.Text = string.format("%.0fs", remaining)
 			local pct = math.clamp(1 - (elapsed / dur), 0, 1)
+			-- Shrink from both sides toward center
 			BarFill.Size = UDim2.new(pct, 0, 1, 0)
-			if pct <= 0 then
+			BarFill.Position = UDim2.new(0.5, 0, 0, 0)
+			if remaining <= 0 then
 				if timerConn then timerConn:Disconnect() end
 			end
 		end)
@@ -1275,10 +1184,7 @@ function Library:CreateWindow(Config)
 		end)
 
 		if ScreenGui then pcall(function() ScreenGui:Destroy() end) end
-		if Library._UiBlur then
-			pcall(function() Library._UiBlur:Destroy() end)
-			Library._UiBlur = nil
-		end
+		if Library._BlurEffect then pcall(function() Library._BlurEffect:Destroy() end) end
 
 		print(string.format("Elysian Hub Unloaded in %.2f seconds", tick() - LOAD_START_TIME))
 	end
@@ -1306,17 +1212,24 @@ function Library:CreateWindow(Config)
 	function Library:SetUIVisible(visible)
 		if MasterContainer and MasterContainer.Parent then
 			MasterContainer.Visible = visible and true or false
-			if Library._SetBlurEnabled then
-				Library._SetBlurEnabled(MasterContainer.Visible)
-			end
 		end
+		if Library._BlurEffect then
+			TweenService:Create(Library._BlurEffect, TweenInfo.new(0.2), {
+				Size = (visible and 12) or 0
+			}):Play()
+		end
+		if Library._UpdateCursorState then Library._UpdateCursorState() end
 	end
 	function Library:ToggleUI()
 		if MasterContainer and MasterContainer.Parent then
-			MasterContainer.Visible = not MasterContainer.Visible
-			if Library._SetBlurEnabled then
-				Library._SetBlurEnabled(MasterContainer.Visible)
+			local newVis = not MasterContainer.Visible
+			MasterContainer.Visible = newVis
+			if Library._BlurEffect then
+				TweenService:Create(Library._BlurEffect, TweenInfo.new(0.2), {
+					Size = (newVis and 12) or 0
+				}):Play()
 			end
+			if Library._UpdateCursorState then Library._UpdateCursorState() end
 		end
 	end
 
@@ -1332,7 +1245,7 @@ function Library:CreateWindow(Config)
 		end
 	end))
 
-	local Window = { Tabs = {} }
+	-- Window table declared earlier
 
 	local function AttachElements(Container, NextOrder)
 		Library._AttachElements = AttachElements
@@ -1696,7 +1609,7 @@ function Library:CreateWindow(Config)
 						Size = UDim2.new(1, 0, 0, 28), BackgroundTransparency = 1,
 						Text = "", TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, Parent = ListFrame,
 					})
-					-- Checkbox indicator (Vector3 / professional style)
+					-- Checkbox indicator (Vector3-new style)
 					local CheckBox = Create("Frame", {
 						Size = UDim2.fromOffset(16, 16),
 						Position = UDim2.fromOffset(8, 6),
@@ -1705,8 +1618,8 @@ function Library:CreateWindow(Config)
 						BorderSizePixel = 0,
 						Parent = Item,
 					})
-					Corner(CheckBox, 3)
-					Stroke(CheckBox, 0.5)
+					Corner(CheckBox, 4)
+					Stroke(CheckBox, 0.55)
 					local CheckMark = Create("TextLabel", {
 						Size = UDim2.fromScale(1, 1),
 						BackgroundTransparency = 1,
@@ -1717,8 +1630,9 @@ function Library:CreateWindow(Config)
 						Parent = CheckBox,
 					})
 					TrackText(CheckMark)
-					local function refreshCheck()
-						local selected = DropObj.Value == v
+
+					local function updateCheck()
+						local selected = (DropObj.Value == v)
 						if selected then
 							CheckBox.BackgroundColor3 = Library.Theme.Accent
 							CheckBox.BackgroundTransparency = 0.05
@@ -1729,7 +1643,8 @@ function Library:CreateWindow(Config)
 							CheckMark.Text = ""
 						end
 					end
-					refreshCheck()
+					updateCheck()
+
 					local rowIcon = resolveIcon(v)
 					local labelX = 30
 					if rowIcon ~= "" then
@@ -2366,7 +2281,7 @@ function Library:CreateWindow(Config)
 			Size = UDim2.new(1, -2, 0, 0),
 			AutomaticSize = Enum.AutomaticSize.Y,
 			BackgroundColor3 = Library.Theme.Card,
-			BackgroundTransparency = 0.28,
+			BackgroundTransparency = 0.40,
 			Parent = Column,
 			ZIndex = 2,
 		})
@@ -2394,7 +2309,7 @@ function Library:CreateWindow(Config)
 		TrackIcon(TitleIcon)
 
 		local TitleLbl = Create("TextLabel", {
-			Size = UDim2.new(1, -72, 1, 0),
+			Size = UDim2.new(1, -70, 1, 0),
 			Position = UDim2.fromOffset(22, 0),
 			BackgroundTransparency = 1,
 			Text = Title,
@@ -2407,7 +2322,8 @@ function Library:CreateWindow(Config)
 		TitleLbl.Font = Enum.Font.GothamBold
 
 		-- Collapse chevron (Obsidian-style)
-		local CollapseBtn = Create("TextButton", {
+		local collapsed = false
+		local ChevronBtn = Create("TextButton", {
 			Size = UDim2.fromOffset(22, 22),
 			Position = UDim2.new(1, -46, 0, 0),
 			BackgroundTransparency = 1,
@@ -2421,9 +2337,40 @@ function Library:CreateWindow(Config)
 			BackgroundTransparency = 1,
 			Image = Lucide("chevron-down"),
 			ZIndex = 4,
-			Parent = CollapseBtn,
+			Parent = ChevronBtn,
 		})
 		TrackIcon(ChevronIcon)
+
+		-- collapse state (ContentContainer created after layout setup)
+		local ContentContainer
+		local function toggleCollapse()
+			if not ContentContainer then return end
+			collapsed = not collapsed
+			if collapsed then
+				ContentContainer.Visible = false
+				ContentContainer.AutomaticSize = Enum.AutomaticSize.None
+				ContentContainer.Size = UDim2.new(1, 0, 0, 0)
+			else
+				ContentContainer.Size = UDim2.new(1, 0, 0, 0)
+				ContentContainer.AutomaticSize = Enum.AutomaticSize.Y
+				ContentContainer.Visible = true
+			end
+			local targetImg = collapsed and Lucide("chevron-up") or Lucide("chevron-down")
+			if targetImg ~= "" then
+				ChevronIcon.Image = targetImg
+			end
+			TweenService:Create(ChevronIcon, TweenInfo.new(0.18, Enum.EasingStyle.Quad), {
+				Size = UDim2.fromOffset(collapsed and 12 or 14, collapsed and 12 or 14),
+			}):Play()
+			task.delay(0.09, function()
+				if ChevronIcon and ChevronIcon.Parent then
+					TweenService:Create(ChevronIcon, TweenInfo.new(0.12), {
+						Size = UDim2.fromOffset(14, 14),
+					}):Play()
+				end
+			end)
+		end
+		ChevronBtn.MouseButton1Click:Connect(toggleCollapse)
 
 		-- Pop-out grip (drag out of main UI like Obsidian)
 		local PopBtn = Create("TextButton", {
@@ -2458,43 +2405,20 @@ function Library:CreateWindow(Config)
 		})
 		Header.LayoutOrder = NextOrder()
 
-		-- Collapse state
-		local collapsed = false
-		local contentChildren = {}
-		local function setCollapsed(state)
-			collapsed = state and true or false
-			local targetImg = collapsed and Lucide("chevron-up") or Lucide("chevron-down")
-			if targetImg ~= "" then
-				TweenService:Create(ChevronIcon, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-					Rotation = collapsed and 180 or 0,
-				}):Play()
-				-- also swap image for clarity
-				task.delay(0.05, function()
-					if ChevronIcon and ChevronIcon.Parent then
-						ChevronIcon.Image = targetImg
-						ChevronIcon.Rotation = 0
-					end
-				end)
-			end
-			for _, child in ipairs(Box:GetChildren()) do
-				if child ~= Header and not child:IsA("UIPadding") and not child:IsA("UIListLayout") and not child:IsA("UICorner") and not child:IsA("UIStroke") then
-					child.Visible = not collapsed
-				end
-			end
-			if collapsed then
-				Box.AutomaticSize = Enum.AutomaticSize.None
-				Box.Size = UDim2.new(1, -2, 0, 42)
-			else
-				Box.AutomaticSize = Enum.AutomaticSize.Y
-				Box.Size = UDim2.new(1, -2, 0, 0)
-			end
-		end
-		CollapseBtn.MouseButton1Click:Connect(function()
-			pcall(function()
-				if Library._PlayClickSound then Library._PlayClickSound() end
-			end)
-			setCollapsed(not collapsed)
-		end)
+		ContentContainer = Create("Frame", {
+			Name = "GroupboxContent",
+			Size = UDim2.new(1, 0, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			BackgroundTransparency = 1,
+			LayoutOrder = NextOrder(),
+			Visible = true,
+			Parent = Box,
+		})
+		Create("UIListLayout", {
+			Padding = UDim.new(0, 7),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Parent = ContentContainer,
+		})
 
 		-- Pop-out state
 		local popped = false
@@ -2587,7 +2511,17 @@ function Library:CreateWindow(Config)
 			end
 		end))
 
-		return AttachElements(Box, NextOrder)
+		-- Attach elements into the collapsible content container
+		local GroupApi = AttachElements(ContentContainer, NextOrder)
+		-- expose collapse helpers (call toggleCollapse, never :Fire on a signal)
+		GroupApi.Collapse = function()
+			if not collapsed then toggleCollapse() end
+		end
+		GroupApi.Expand = function()
+			if collapsed then toggleCollapse() end
+		end
+		GroupApi.ToggleCollapse = toggleCollapse
+		return GroupApi
 	end
 
 	-- Tooltip helper (Obsidian-like)
@@ -2658,7 +2592,7 @@ function Library:CreateWindow(Config)
 		local TabBtn = Create("TextButton", {
 			Size = UDim2.fromOffset(40, 40),
 			BackgroundColor3 = Library.Theme.Main,
-			BackgroundTransparency = 0.68,
+			BackgroundTransparency = 0.50,
 			Text = "",
 			AutoButtonColor = false,
 			Parent = TabButtonsHolder,
@@ -2676,15 +2610,24 @@ function Library:CreateWindow(Config)
 		})
 		Icon.ImageColor3 = Library.Theme.Text
 		table.insert(Library.TabIcons, Icon)
-		AttachIconHoverPulse(Icon, TabBtn)
 
 		local displayName = TAB_DISPLAY_NAMES[IconName] or (IconName:sub(1,1):upper() .. IconName:sub(2) .. " Tab")
 
-		-- Hover tooltip
+		-- Hover zoom (icon only) + tooltip
 		TabBtn.MouseEnter:Connect(function()
 			showTooltip(displayName, TabBtn)
+			TweenService:Create(Icon, TweenInfo.new(0.15, Enum.EasingStyle.Quad), {
+				Size = UDim2.fromOffset(24, 24),
+				Position = UDim2.fromOffset(8, 8),
+			}):Play()
 		end)
-		TabBtn.MouseLeave:Connect(hideTooltip)
+		TabBtn.MouseLeave:Connect(function()
+			hideTooltip()
+			TweenService:Create(Icon, TweenInfo.new(0.15, Enum.EasingStyle.Quad), {
+				Size = UDim2.fromOffset(20, 20),
+				Position = UDim2.fromOffset(10, 10),
+			}):Play()
+		end)
 
 		local TabPage = Create("Frame", {
 			Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, Parent = ContentHolder,
@@ -2703,12 +2646,29 @@ function Library:CreateWindow(Config)
 		local function SelectTab()
 			if Library._PlayClickSound then Library._PlayClickSound() end
 			hideTooltip()
+			-- Close notification viewer if open
+			if Library._IsLogViewerOpen and Library._IsLogViewerOpen() and Library._SetLogViewerVisible then
+				Library._SetLogViewerVisible(false)
+			end
 			for _, t in pairs(Window.Tabs) do
 				t.Page.Visible = false
-				TweenService:Create(t.Btn, TweenInfo.new(0.18), { BackgroundTransparency = 0.68 }):Play()
+				TweenService:Create(t.Btn, TweenInfo.new(0.18), { BackgroundTransparency = 0.50 }):Play()
 			end
 			TabPage.Visible = true
 			TweenService:Create(TabBtn, TweenInfo.new(0.18), { BackgroundTransparency = 0.4 }):Play()
+			-- Pulse effect on tab icon
+			TweenService:Create(Icon, TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				Size = UDim2.fromOffset(26, 26),
+				Position = UDim2.fromOffset(7, 7),
+			}):Play()
+			task.delay(0.08, function()
+				if Icon and Icon.Parent then
+					TweenService:Create(Icon, TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+						Size = UDim2.fromOffset(20, 20),
+						Position = UDim2.fromOffset(10, 10),
+					}):Play()
+				end
+			end)
 		end
 		TabBtn.MouseButton1Click:Connect(SelectTab)
 		table.insert(Window.Tabs, { Btn = TabBtn, Page = TabPage, Icon = Icon, Name = displayName })
@@ -2738,9 +2698,6 @@ function Library:CreateWindow(Config)
 	end)
 
 	Library.ScreenGui = ScreenGui
-	if Library._SetBlurEnabled then
-		Library._SetBlurEnabled(true)
-	end
 	return Window, MasterContainer
 end
 
@@ -2871,11 +2828,7 @@ function Library:CreateWindow(Config)
 		end
 
 		Library._UpdateCursorState = function()
-			local open = isUIOpen()
-			setCursorVisible(open)
-			if Library._SetBlurEnabled then
-				Library._SetBlurEnabled(open)
-			end
+			setCursorVisible(isUIOpen())
 		end
 
 		if MasterContainer then
@@ -2971,4 +2924,3 @@ function Library:CreateWindow(Config)
 end
 
 return Library
-
