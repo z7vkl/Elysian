@@ -253,10 +253,7 @@ local function ApplyGroupboxBackground()
 		if f and f.Parent then f.BackgroundColor3 = Library.Theme.Card end
 	end
 	for _, f in ipairs(Library.ElementBackgrounds or {}) do
-		if f and f.Parent then f.BackgroundColor3 = Library.Theme.Element end
-	end
-	for _, f in ipairs(Library.GroupboxHeaders or {}) do
-		if f and f.Parent then f.BackgroundColor3 = Library.Theme.Element end
+		if f and f.Parent then f.BackgroundColor3 = Library.Theme.Card end
 	end
 end
 
@@ -464,26 +461,26 @@ function Library:CreateWindow(Config)
 
 	
 	local TopBar = Create("Frame", {
-		Name = "TopBar", Size = UDim2.new(1, 0, 0, 52),
+		Name = "TopBar", Size = UDim2.new(1, 0, 0, 54),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0, Parent = MasterContainer,
 	})
 	Library.WindowCorners = Library.WindowCorners or {}
 
+	
 	local TitleOverlay = Create("Frame", {
 		Name = "TitleOverlay",
 		Size = UDim2.fromOffset(142, 42),
 		Position = UDim2.new(0, 0, 0.5, -21),
 		BackgroundColor3 = Library.Theme.Element,
-		BackgroundTransparency = 0.35,
+		BackgroundTransparency = 0.28,
 		BorderSizePixel = 0,
 		ZIndex = 5,
 		Parent = TopBar,
 	})
 	local TitleOverlayCorner = Corner(TitleOverlay, 10, "window")
-	DualStroke(TitleOverlay, 0.45, 0.7)
-	table.insert(Library.ElementBackgrounds, TitleOverlay)
-	table.insert(Library.WindowCorners, TitleOverlayCorner)
+	DualStroke(TitleOverlay, 0.4, 0.65)
+	TrackElementBg(TitleOverlay)
 
 	local TitleIcon = Create("ImageLabel", {
 		Size = UDim2.fromOffset(22, 22),
@@ -602,15 +599,14 @@ function Library:CreateWindow(Config)
 			Size = UDim2.fromOffset(42, 42),
 			Position = UDim2.new(1, xOffset, 0.5, -21),
 			BackgroundColor3 = Library.Theme.Element,
-			BackgroundTransparency = 0.35,
+			BackgroundTransparency = 0.28,
 			Text = "",
 			AutoButtonColor = false,
 			Parent = parent,
 		})
 		local btnCorner = Corner(btn, 10, "window")
-		DualStroke(btn, 0.45, 0.7)
-		table.insert(Library.ElementBackgrounds, btn)
-		table.insert(Library.WindowCorners, btnCorner)
+		DualStroke(btn, 0.4, 0.65)
+		TrackElementBg(btn)
 		return btn
 	end
 
@@ -739,7 +735,7 @@ function Library:CreateWindow(Config)
 	TabButtonsHolder.Size = UDim2.new(1, -280, 0, 42)
 
 	local BodyFrame = Create("Frame", {
-		Name = "BodyFrame", Size = UDim2.new(1, 0, 1, -58), Position = UDim2.fromOffset(0, 58),
+		Name = "BodyFrame", Size = UDim2.new(1, 0, 1, -60), Position = UDim2.fromOffset(0, 60),
 		BackgroundColor3 = Library.Theme.Main, BackgroundTransparency = 0.45,
 		BorderSizePixel = 0, ClipsDescendants = true, Parent = MasterContainer,
 	})
@@ -785,7 +781,7 @@ function Library:CreateWindow(Config)
 
 	
 	local NotifyBox = Create("Frame", {
-		Size = UDim2.new(1, 0, 1, -42),
+		Size = UDim2.new(1, 0, 1, -36),
 		Position = UDim2.fromOffset(0, 0),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
@@ -847,16 +843,16 @@ function Library:CreateWindow(Config)
 	})
 
 	local SearchRow = Create("Frame", {
-		Size = UDim2.new(1, 0, 0, 42),
-		Position = UDim2.new(0, 0, 1, -42),
+		Size = UDim2.new(1, 0, 0, 36),
+		Position = UDim2.new(0, 0, 1, -36),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		ZIndex = 12,
 		Parent = NotifyViewerFrame,
 	})
 	local SearchBox = Create("TextBox", {
-		Size = UDim2.new(1, -108, 1, -8),
-		Position = UDim2.fromOffset(4, 4),
+		Size = UDim2.new(1, -96, 1, 0),
+		Position = UDim2.fromOffset(0, 0),
 		BackgroundColor3 = Library.Theme.Main,
 		BackgroundTransparency = 0.55,
 		Text = "",
@@ -864,13 +860,14 @@ function Library:CreateWindow(Config)
 		TextSize = 13,
 		ClearTextOnFocus = false,
 		TextXAlignment = Enum.TextXAlignment.Left,
+		BorderSizePixel = 0,
 		ZIndex = 13,
 		Parent = SearchRow,
 	})
-	Corner(SearchBox, 8, "element")
+	Corner(SearchBox, 0, "element")
 	Stroke(SearchBox, 0.45)
 	TrackText(SearchBox)
-	TrackGlassBg(SearchBox)
+	table.insert(Library.GlassBackgrounds, SearchBox)
 	Create("UIPadding", {
 		PaddingLeft = UDim.new(0, 12),
 		PaddingRight = UDim.new(0, 12),
@@ -878,20 +875,21 @@ function Library:CreateWindow(Config)
 	})
 
 	local ClearAllBtn = Create("TextButton", {
-		Size = UDim2.fromOffset(96, 34),
-		Position = UDim2.new(1, -100, 0, 4),
+		Size = UDim2.fromOffset(96, 36),
+		Position = UDim2.new(1, -96, 0, 0),
 		BackgroundColor3 = Library.Theme.Main,
 		BackgroundTransparency = 0.55,
 		Text = "Clear All",
 		TextSize = 13,
 		AutoButtonColor = false,
+		BorderSizePixel = 0,
 		ZIndex = 13,
 		Parent = SearchRow,
 	})
-	Corner(ClearAllBtn, 8, "element")
+	Corner(ClearAllBtn, 0, "element")
 	Stroke(ClearAllBtn, 0.45)
 	TrackText(ClearAllBtn)
-	TrackGlassBg(ClearAllBtn)
+	table.insert(Library.GlassBackgrounds, ClearAllBtn)
 
 	local function rebuildNotificationLog(filter)
 		for _, child in ipairs(NotifyScroll:GetChildren()) do
@@ -961,7 +959,7 @@ function Library:CreateWindow(Config)
 			for _, t in pairs(Window.Tabs or {}) do
 				if t.Page then t.Page.Visible = false end
 				if t.Btn then
-					TweenService:Create(t.Btn, TweenInfo.new(0.18), { BackgroundTransparency = 0.45 }):Play()
+					TweenService:Create(t.Btn, TweenInfo.new(0.18), { BackgroundTransparency = 0.50 }):Play()
 				end
 				if t._SetActive then t._SetActive(false) end
 			end
@@ -982,12 +980,12 @@ function Library:CreateWindow(Config)
 			end
 			if active then
 				if active.Page then active.Page.Visible = true end
-				TweenService:Create(active.Btn, TweenInfo.new(0.18), { BackgroundTransparency = 0.22 }):Play()
+				TweenService:Create(active.Btn, TweenInfo.new(0.18), { BackgroundTransparency = 0.35 }):Play()
 				if active._SetActive then active._SetActive(true) end
 			elseif Window.Tabs and #Window.Tabs > 0 then
 				local t = Window.Tabs[1]
 				t.Page.Visible = true
-				TweenService:Create(t.Btn, TweenInfo.new(0.18), { BackgroundTransparency = 0.22 }):Play()
+				TweenService:Create(t.Btn, TweenInfo.new(0.18), { BackgroundTransparency = 0.35 }):Play()
 				if t._SetActive then t._SetActive(true) end
 			end
 			if BellIcon then
@@ -1857,28 +1855,27 @@ function Library:CreateWindow(Config)
 			})
 			Corner(Swatch, 5, "element") Stroke(Swatch, 0.4)
 
-			local floatParent = ScreenGui
 			local Panel = Create("Frame", {
 				Size = UDim2.fromOffset(220, 210),
 				BackgroundColor3 = Library.Theme.Main,
 				BackgroundTransparency = 0.12,
 				Visible = false,
 				ZIndex = 250,
-				Parent = floatParent,
+				Parent = ScreenGui,
 			})
-			Corner(Panel, 10, "window") DualStroke(Panel, 0.4, 0.65)
+			Corner(Panel, 8, "window") DualStroke(Panel, 0.4, 0.65)
 			TrackGlassBg(Panel)
 
 			local SV = Create("ImageButton", {
 				Size = UDim2.fromOffset(160, 140), Position = UDim2.fromOffset(10, 10),
 				BackgroundColor3 = Color3.fromRGB(255, 0, 0), Image = "rbxassetid://4155801252",
-				AutoButtonColor = false, ZIndex = 251, Parent = Panel,
+				AutoButtonColor = false, Parent = Panel,
 			})
 			Corner(SV, 4)
 
 			local HueBar = Create("ImageButton", {
 				Size = UDim2.fromOffset(18, 140), Position = UDim2.fromOffset(178, 10),
-				BackgroundColor3 = Color3.new(1, 1, 1), AutoButtonColor = false, ZIndex = 251, Parent = Panel,
+				BackgroundColor3 = Color3.new(1, 1, 1), AutoButtonColor = false, Parent = Panel,
 			})
 			Corner(HueBar, 4)
 			local hueGrad = Instance.new("UIGradient")
@@ -1897,141 +1894,138 @@ function Library:CreateWindow(Config)
 			local HexBox = Create("TextBox", {
 				Size = UDim2.fromOffset(90, 24), Position = UDim2.fromOffset(10, 158),
 				BackgroundColor3 = Library.Theme.Element, Text = "#ffffff", TextSize = 12,
-				ClearTextOnFocus = false, ZIndex = 251, Parent = Panel,
+				ClearTextOnFocus = false, Parent = Panel,
 			})
-			Corner(HexBox, 4, "element") Stroke(HexBox, 0.7) TrackText(HexBox)
+			Corner(HexBox, 4) Stroke(HexBox, 0.7) TrackText(HexBox)
 
 			local RgbBox = Create("TextBox", {
-				Size = UDim2.fromOffset(100, 24), Position = UDim2.fromOffset(106, 158),
-				BackgroundColor3 = Library.Theme.Element, Text = "255, 255, 255", TextSize = 11,
-				ClearTextOnFocus = false, ZIndex = 251, Parent = Panel,
+				Size = UDim2.fromOffset(100, 24), Position = UDim2.fromOffset(108, 158),
+				BackgroundColor3 = Library.Theme.Element, Text = "255, 255, 255", TextSize = 12,
+				ClearTextOnFocus = false, Parent = Panel,
 			})
-			Corner(RgbBox, 4, "element") Stroke(RgbBox, 0.7) TrackText(RgbBox)
+			Corner(RgbBox, 4) Stroke(RgbBox, 0.7) TrackText(RgbBox)
 
-			local hue, sat, val = 0, 0, 1
-			do
-				local h, s, v = ColorObj.Value:ToHSV()
-				hue, sat, val = h, s, v
+			local CopyBtn = Create("TextButton", {
+				Size = UDim2.fromOffset(90, 22), Position = UDim2.fromOffset(10, 186),
+				BackgroundColor3 = Library.Theme.Element, Text = "Copy color", TextSize = 11, Parent = Panel,
+			})
+			Corner(CopyBtn, 4) TrackText(CopyBtn)
+
+			local PasteBtn = Create("TextButton", {
+				Size = UDim2.fromOffset(100, 22), Position = UDim2.fromOffset(108, 186),
+				BackgroundColor3 = Library.Theme.Element, Text = "Paste color", TextSize = 11, Parent = Panel,
+			})
+			Corner(PasteBtn, 4) TrackText(PasteBtn)
+
+			local h, s, v = ColorObj.Value:ToHSV()
+			local function toHex(c)
+				return string.format("#%02x%02x%02x", math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5))
 			end
-
-			local function refreshFromHSV()
-				local c = Color3.fromHSV(hue, sat, val)
+			local function toRgb(c)
+				return string.format("%d, %d, %d", math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5))
+			end
+			local function refreshUI()
+				local c = Color3.fromHSV(h, s, v)
 				ColorObj.Value = c
 				Swatch.BackgroundColor3 = c
-				SV.BackgroundColor3 = Color3.fromHSV(hue, 1, 1)
-				HexBox.Text = string.format("#%02X%02X%02X", math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5))
-				RgbBox.Text = string.format("%d, %d, %d", math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5))
+				SV.BackgroundColor3 = Color3.fromHSV(h, 1, 1)
+				HexBox.Text = toHex(c)
+				RgbBox.Text = toRgb(c)
 				if Opts.Callback then Opts.Callback(c) end
 			end
+			function ColorObj:SetValue(col) h, s, v = col:ToHSV() refreshUI() end
 
-			local function posPanel()
-				local abs = Swatch.AbsolutePosition
-				local size = Swatch.AbsoluteSize
-				local guiSize = floatParent.AbsoluteSize
-				local px = abs.X + size.X + 8
-				local py = abs.Y
-				if px + 220 > guiSize.X then
-					px = abs.X - 220 - 8
-				end
-				if py + 210 > guiSize.Y then
-					py = math.max(4, guiSize.Y - 214)
-				end
-				Panel.Position = UDim2.fromOffset(px, py)
+			local function pickSV(input)
+				local x = math.clamp((input.Position.X - SV.AbsolutePosition.X) / math.max(SV.AbsoluteSize.X, 1), 0, 1)
+				local y = math.clamp((input.Position.Y - SV.AbsolutePosition.Y) / math.max(SV.AbsoluteSize.Y, 1), 0, 1)
+				s, v = x, 1 - y refreshUI()
 			end
-
-			local draggingSV, draggingHue = false, false
-			SV.InputBegan:Connect(function(input)
-				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-					draggingSV = true
-				end
-			end)
-			HueBar.InputBegan:Connect(function(input)
-				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-					draggingHue = true
-				end
-			end)
-			track(UserInputService.InputEnded:Connect(function(input)
-				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-					draggingSV, draggingHue = false, false
+			local function pickHue(input)
+				local y = math.clamp((input.Position.Y - HueBar.AbsolutePosition.Y) / math.max(HueBar.AbsoluteSize.Y, 1), 0, 1)
+				h = y refreshUI()
+			end
+			local dragSV, dragHue = false, false
+			SV.InputBegan:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 then dragSV = true pickSV(i) end end)
+			HueBar.InputBegan:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 then dragHue = true pickHue(i) end end)
+			track(UserInputService.InputChanged:Connect(function(i)
+				if i.UserInputType == Enum.UserInputType.MouseMovement then
+					if dragSV then pickSV(i) elseif dragHue then pickHue(i) end
 				end
 			end))
-			track(UserInputService.InputChanged:Connect(function(input)
-				if not open then return end
-				if input.UserInputType ~= Enum.UserInputType.MouseMovement and input.UserInputType ~= Enum.UserInputType.Touch then return end
-				if draggingSV then
-					local rel = input.Position - SV.AbsolutePosition
-					sat = math.clamp(rel.X / SV.AbsoluteSize.X, 0, 1)
-					val = 1 - math.clamp(rel.Y / SV.AbsoluteSize.Y, 0, 1)
-					refreshFromHSV()
-				elseif draggingHue then
-					local rel = input.Position - HueBar.AbsolutePosition
-					hue = math.clamp(rel.Y / HueBar.AbsoluteSize.Y, 0, 1)
-					refreshFromHSV()
-				end
+			track(UserInputService.InputEnded:Connect(function(i)
+				if i.UserInputType == Enum.UserInputType.MouseButton1 then dragSV, dragHue = false, false end
 			end))
-
 			HexBox.FocusLost:Connect(function()
 				local hex = HexBox.Text:gsub("#", "")
 				if #hex == 6 then
-					local r = tonumber(hex:sub(1, 2), 16)
-					local g = tonumber(hex:sub(3, 4), 16)
-					local b = tonumber(hex:sub(5, 6), 16)
-					if r and g and b then
-						local c = Color3.fromRGB(r, g, b)
-						local h, s, v = c:ToHSV()
-						hue, sat, val = h, s, v
-						refreshFromHSV()
-					end
+					local r, g, b = tonumber(hex:sub(1, 2), 16), tonumber(hex:sub(3, 4), 16), tonumber(hex:sub(5, 6), 16)
+					if r and g and b then ColorObj:SetValue(Color3.fromRGB(r, g, b)) end
 				end
 			end)
 			RgbBox.FocusLost:Connect(function()
 				local r, g, b = RgbBox.Text:match("(%d+)%s*,%s*(%d+)%s*,%s*(%d+)")
-				if r then
-					local c = Color3.fromRGB(tonumber(r), tonumber(g), tonumber(b))
-					local h, s, v = c:ToHSV()
-					hue, sat, val = h, s, v
-					refreshFromHSV()
+				if r then ColorObj:SetValue(Color3.fromRGB(tonumber(r), tonumber(g), tonumber(b))) end
+			end)
+			CopyBtn.MouseButton1Click:Connect(function()
+				if setclipboard then setclipboard(toHex(ColorObj.Value)) Library:Notify("Copied " .. toHex(ColorObj.Value), 1.5) end
+			end)
+			PasteBtn.MouseButton1Click:Connect(function()
+				if getclipboard then
+					local ok, clip = pcall(getclipboard)
+					if ok and type(clip) == "string" then
+						HexBox.Text = clip
+						local hex = clip:gsub("#", "")
+						if #hex == 6 then
+							local r = tonumber(hex:sub(1, 2), 16)
+							local g = tonumber(hex:sub(3, 4), 16)
+							local b = tonumber(hex:sub(5, 6), 16)
+							if r and g and b then ColorObj:SetValue(Color3.fromRGB(r, g, b)) end
+						end
+					end
 				end
 			end)
-
-			local function closePanel()
-				open = false
-				Panel.Visible = false
+			local function placePanel()
+				local abs = Swatch.AbsolutePosition
+				local asz = Swatch.AbsoluteSize
+				local cam = workspace.CurrentCamera
+				local vp = cam and cam.ViewportSize or Vector2.new(1920, 1080)
+				local x = abs.X + asz.X + 6
+				local y = abs.Y
+				if x + 220 > vp.X then
+					x = abs.X - 220 - 6
+				end
+				if y + 210 > vp.Y then
+					y = math.max(8, vp.Y - 218)
+				end
+				Panel.Position = UDim2.fromOffset(x, y)
 			end
-			local function openPanel()
-				open = true
-				posPanel()
-				Panel.Visible = true
-				refreshFromHSV()
-			end
-
 			Swatch.MouseButton1Click:Connect(function()
-				if open then closePanel() else openPanel() end
+				open = not open
+				if open then
+					placePanel()
+					Panel.Visible = true
+				else
+					Panel.Visible = false
+				end
 			end)
 			track(UserInputService.InputBegan:Connect(function(input)
 				if not open then return end
 				if input.UserInputType == Enum.UserInputType.MouseButton1 then
 					local p = input.Position
-					local pp, ps = Panel.AbsolutePosition, Panel.AbsoluteSize
-					local sp, ss = Swatch.AbsolutePosition, Swatch.AbsoluteSize
+					local pp = Panel.AbsolutePosition
+					local ps = Panel.AbsoluteSize
+					local sp = Swatch.AbsolutePosition
+					local ss = Swatch.AbsoluteSize
 					local inPanel = p.X >= pp.X and p.X <= pp.X + ps.X and p.Y >= pp.Y and p.Y <= pp.Y + ps.Y
 					local inSwatch = p.X >= sp.X and p.X <= sp.X + ss.X and p.Y >= sp.Y and p.Y <= sp.Y + ss.Y
 					if not inPanel and not inSwatch then
-						closePanel()
+						open = false
+						Panel.Visible = false
 					end
 				end
 			end))
-
-			function ColorObj:SetValue(c)
-				self.Value = c
-				Swatch.BackgroundColor3 = c
-				local h, s, v = c:ToHSV()
-				hue, sat, val = h, s, v
-				if open then refreshFromHSV() end
-				if Opts.Callback then Opts.Callback(c) end
-			end
+			refreshUI()
 			getgenv().Options[Flag] = ColorObj
-			refreshFromHSV()
 			return ColorObj
 		end
 
@@ -2440,6 +2434,7 @@ function Library:CreateWindow(Config)
 		TrackGroupboxBg(Box)
 
 		local Header = Create("Frame", {
+			Name = "GroupboxHeader",
 			Size = UDim2.new(1, 0, 0, 32),
 			BackgroundColor3 = Library.Theme.Element,
 			BackgroundTransparency = 0.15,
@@ -2453,7 +2448,6 @@ function Library:CreateWindow(Config)
 		Library.GroupboxHeaders = Library.GroupboxHeaders or {}
 		table.insert(Library.GroupboxHeaders, Header)
 
-		
 		local titleIconImg = Lucide(IconName or "box")
 		local TitleIcon = Create("ImageLabel", {
 			Size = UDim2.fromOffset(16, 16),
@@ -2478,7 +2472,6 @@ function Library:CreateWindow(Config)
 		TrackText(TitleLbl)
 		TitleLbl.Font = Enum.Font.GothamBold
 
-		
 		local collapsed = false
 		local ChevronBtn = Create("TextButton", {
 			Size = UDim2.fromOffset(22, 22),
@@ -2749,15 +2742,15 @@ function Library:CreateWindow(Config)
 		local TabBtn = Create("TextButton", {
 			Size = UDim2.fromOffset(42, 42),
 			BackgroundColor3 = Library.Theme.Element,
-			BackgroundTransparency = 0.35,
+			BackgroundTransparency = 0.28,
 			Text = "",
 			AutoButtonColor = false,
 			Parent = TabButtonsHolder,
 		})
 		local tabCorner = Corner(TabBtn, 10, "window")
-		DualStroke(TabBtn, 0.45, 0.7)
-		table.insert(Library.ElementBackgrounds, TabBtn)
-		table.insert(Library.WindowCorners, tabCorner)
+		DualStroke(TabBtn, 0.4, 0.65)
+		TrackElementBg(TabBtn)
+		
 		local ICON_BASE = 22
 		local ICON_ZOOM = 26
 		local function iconPos(sz)
@@ -2821,11 +2814,11 @@ function Library:CreateWindow(Config)
 			end
 			for _, t in pairs(Window.Tabs) do
 				t.Page.Visible = false
-				TweenService:Create(t.Btn, TweenInfo.new(0.18), { BackgroundTransparency = 0.45 }):Play()
+				TweenService:Create(t.Btn, TweenInfo.new(0.18), { BackgroundTransparency = 0.50 }):Play()
 				if t._SetActive then t._SetActive(false) end
 			end
 			TabPage.Visible = true
-			TweenService:Create(TabBtn, TweenInfo.new(0.18), { BackgroundTransparency = 0.22 }):Play()
+			TweenService:Create(TabBtn, TweenInfo.new(0.18), { BackgroundTransparency = 0.35 }):Play()
 			
 			isActive = true
 			TweenService:Create(Icon, TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
