@@ -1,4 +1,4 @@
--- UI library only (taken from Elysian Hub)
+
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
@@ -13,13 +13,11 @@ local LocalPlayer = Players.LocalPlayer
 local getgenv = getgenv or function() return _G end
 getgenv().Toggles = getgenv().Toggles or {}
 getgenv().Options = getgenv().Options or {}
-getgenv().EnableLogs = getgenv().EnableLogs ~= false -- default true
+getgenv().EnableLogs = getgenv().EnableLogs ~= false 
 
 local setclipboard = setclipboard or (getgenv and getgenv().setclipboard)
 local getclipboard = getclipboard or (getgenv and getgenv().getclipboard)
 
-
--- Cloneref / gethui style protection (Infinite Yield style)
 local function missing(t, f, fallback)
 	if type(f) == t then return f end
 	return fallback
@@ -29,7 +27,6 @@ local gethui = missing("function", gethui or get_hidden_gui, nil)
 
 local LOAD_START_TIME = tick()
 
--- Hardcoded Lucide icons (rbxassetid) — no external loadstring dependency
 local LucideAssets = {
 	["lucide-bell"] = "rbxassetid://10709775704",
 	["lucide-bell-ring"] = "rbxassetid://10709775560",
@@ -68,7 +65,7 @@ local Library = {
 	ToggleKey = Enum.KeyCode.RightControl,
 	DragSmoothness = 0.12,
 	Theme = {
-		-- Liquid glass frosted panels
+		
 		Main = Color3.fromRGB(10, 10, 14),
 		TopBar = Color3.fromRGB(18, 18, 24),
 		Card = Color3.fromRGB(16, 16, 22),
@@ -128,7 +125,7 @@ Library.WindowCorners = Library.WindowCorners or {}
 
 local function Corner(parent, radius, trackAs)
 	local c = Create("UICorner", { CornerRadius = UDim.new(0, radius or 8), Parent = parent })
-	-- trackAs: "window" | "element" | nil
+	
 	if trackAs == "window" then
 		table.insert(Library.WindowCorners, c)
 	elseif trackAs == "element" then
@@ -145,7 +142,7 @@ function Library:ApplyCornerRadius(radius)
 			corner.CornerRadius = UDim.new(0, radius)
 		end
 	end
-	-- In-UI buttons / keybinds use a slightly tighter radius
+	
 	local elemR = math.max(2, math.floor(radius * 0.55))
 	for _, corner in ipairs(self.ElementCorners or {}) do
 		if corner and corner.Parent then
@@ -154,7 +151,6 @@ function Library:ApplyCornerRadius(radius)
 	end
 end
 
--- Outline stroke (Border / Outline Colour only)
 local function Stroke(parent, transparency)
 	local s = Create("UIStroke", {
 		Name = "ElysianOutlineStroke",
@@ -169,7 +165,6 @@ local function Stroke(parent, transparency)
 	return s
 end
 
--- Shadow stroke (Shadow Colour only — does not share Outline colour)
 local function ShadowStroke(parent, transparency)
 	local s = Create("UIStroke", {
 		Name = "ElysianShadowStroke",
@@ -184,7 +179,6 @@ local function ShadowStroke(parent, transparency)
 	return s
 end
 
--- Reverie-style dual stroke: outline + independent shadow
 local function DualStroke(parent, outlineT, shadowT)
 	local outline = Stroke(parent, outlineT)
 	local shadow = ShadowStroke(parent, shadowT)
@@ -227,7 +221,7 @@ local function ApplyAccent()
 	for _, img in ipairs(Library.IconImages) do
 		if img and img.Parent then img.ImageColor3 = Library.Theme.Accent end
 	end
-	-- Tab icons also follow Accent colour
+	
 	for _, img in ipairs(Library.TabIcons or {}) do
 		if img and img.Parent then img.ImageColor3 = Library.Theme.Accent end
 	end
@@ -259,7 +253,10 @@ local function ApplyGroupboxBackground()
 		if f and f.Parent then f.BackgroundColor3 = Library.Theme.Card end
 	end
 	for _, f in ipairs(Library.ElementBackgrounds or {}) do
-		if f and f.Parent then f.BackgroundColor3 = Library.Theme.Card end
+		if f and f.Parent then f.BackgroundColor3 = Library.Theme.Element end
+	end
+	for _, f in ipairs(Library.GroupboxHeaders or {}) do
+		if f and f.Parent then f.BackgroundColor3 = Library.Theme.Element end
 	end
 end
 
@@ -267,7 +264,7 @@ local function ApplyFontColor()
 	for _, t in ipairs(Library.TextObjects) do
 		if t and t.Parent then t.TextColor3 = Library.Theme.Text end
 	end
-	-- Tab icons stay on Accent (ApplyAccent owns them)
+	
 end
 
 local function ApplyFontFace()
@@ -381,10 +378,10 @@ function Library:LoadConfig(name)
 	local ok, data = pcall(function() return HttpService:JSONDecode(readfile(path)) end)
 	if not ok or type(data) ~= "table" then return end
 
-	-- Obsidian-style safe load:
-	-- 1) Force movement toggles OFF so slider callbacks cannot apply jump/walk yet
-	-- 2) Load all Options (values only)
-	-- 3) Load Toggles last (enable callbacks apply the already-loaded values)
+	
+	
+	
+	
 	for flag, val in pairs(data.Options or {}) do
 		local opt: any = getgenv().Options[flag]
 		if opt and opt.SetValue then
@@ -414,7 +411,7 @@ function Library:CreateWindow(Config)
 	local TitleText = Config.Title or "Elysian"
 	self.ToggleKey = Config.ToggleKeybind or Enum.KeyCode.RightControl
 
-	-- Infinite Yield style GUI parenting (gethui / protect / CoreGui)
+	
 	local function randomString()
 		local length = math.random(10, 20)
 		local array = {}
@@ -429,7 +426,7 @@ function Library:CreateWindow(Config)
 	else
 		ParentGui = (pcall(function() return CoreGui.Name end) and CoreGui) or LocalPlayer:WaitForChild("PlayerGui")
 	end
-	-- Destroy any previous instance (by attribute or name)
+	
 	for _, child in ipairs(ParentGui:GetChildren()) do
 		if child:GetAttribute("ElysianUI") or child.Name == "ElysianUILib" then
 			pcall(function() child:Destroy() end)
@@ -445,7 +442,7 @@ function Library:CreateWindow(Config)
 	})
 	ScreenGui:SetAttribute("ElysianUI", true)
 
-	-- Screen blur when UI is open
+	
 	local LibraryBlur = Lighting:FindFirstChild("ElysianBlur")
 	if LibraryBlur then LibraryBlur:Destroy() end
 	LibraryBlur = Instance.new("BlurEffect")
@@ -453,7 +450,7 @@ function Library:CreateWindow(Config)
 	LibraryBlur.Size = 0
 	LibraryBlur.Parent = Lighting
 	Library._BlurEffect = LibraryBlur
-	-- Fade in blur since UI starts open
+	
 	TweenService:Create(LibraryBlur, TweenInfo.new(0.25, Enum.EasingStyle.Linear), { Size = 12 }):Play()
 
 	pcall(function()
@@ -465,28 +462,27 @@ function Library:CreateWindow(Config)
 		Position = UDim2.new(0.5, -340, 0.5, -260), BackgroundTransparency = 1, Parent = ScreenGui,
 	})
 
-	-- Transparent top strip (no solid window-title background). Title overlay + tabs float above body.
+	
 	local TopBar = Create("Frame", {
-		Name = "TopBar", Size = UDim2.new(1, 0, 0, 48),
+		Name = "TopBar", Size = UDim2.new(1, 0, 0, 52),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0, Parent = MasterContainer,
 	})
 	Library.WindowCorners = Library.WindowCorners or {}
 
-	-- Title overlay: same height as tab buttons (40), left-aligned with body, vertically centered
 	local TitleOverlay = Create("Frame", {
 		Name = "TitleOverlay",
-		Size = UDim2.fromOffset(142, 40),
-		Position = UDim2.new(0, 0, 0.5, -20),
-		BackgroundColor3 = Library.Theme.Main,
-		BackgroundTransparency = 0.50,
+		Size = UDim2.fromOffset(142, 42),
+		Position = UDim2.new(0, 0, 0.5, -21),
+		BackgroundColor3 = Library.Theme.Element,
+		BackgroundTransparency = 0.35,
 		BorderSizePixel = 0,
 		ZIndex = 5,
 		Parent = TopBar,
 	})
-	local TitleOverlayCorner = Corner(TitleOverlay, 10)
+	local TitleOverlayCorner = Corner(TitleOverlay, 10, "window")
 	DualStroke(TitleOverlay, 0.45, 0.7)
-	TrackGlassBg(TitleOverlay)
+	table.insert(Library.ElementBackgrounds, TitleOverlay)
 	table.insert(Library.WindowCorners, TitleOverlayCorner)
 
 	local TitleIcon = Create("ImageLabel", {
@@ -518,13 +514,13 @@ function Library:CreateWindow(Config)
 	})
 	TrackText(SepLeft) SepLeft.Font = Enum.Font.GothamBold
 
-	-- Tab strip: equidistant icons, gap from | separators, custom scrollbar only when scrolling
+	
 	local TabButtonsHolder = Create("ScrollingFrame", {
 		Name = "TabButtonsHolder",
-		Size = UDim2.new(1, -280, 0, 40),
-		Position = UDim2.new(0, 168, 0.5, -20),
+		Size = UDim2.new(1, -280, 0, 42),
+		Position = UDim2.new(0, 168, 0.5, -21),
 		BackgroundTransparency = 1,
-		ScrollBarThickness = 0, -- hide default; we draw custom Obsidian-style bar
+		ScrollBarThickness = 0, 
 		CanvasSize = UDim2.new(0, 0, 0, 0),
 		AutomaticCanvasSize = Enum.AutomaticSize.X,
 		ScrollingDirection = Enum.ScrollingDirection.X,
@@ -533,7 +529,7 @@ function Library:CreateWindow(Config)
 	})
 	local TabListLayout = Create("UIListLayout", {
 		FillDirection = Enum.FillDirection.Horizontal,
-		Padding = UDim.new(0, 12), -- equal gap between tab icons
+		Padding = UDim.new(0, 12), 
 		VerticalAlignment = Enum.VerticalAlignment.Center,
 		HorizontalAlignment = Enum.HorizontalAlignment.Left,
 		Parent = TabButtonsHolder,
@@ -544,7 +540,7 @@ function Library:CreateWindow(Config)
 		Parent = TabButtonsHolder,
 	})
 
-	-- Custom horizontal scrollbar (Obsidian-style thin accent bar) — only visible when content overflows
+	
 	local TabScrollBarTrack = Create("Frame", {
 		Name = "TabScrollBarTrack",
 		Size = UDim2.new(1, -12, 0, 3),
@@ -567,7 +563,7 @@ function Library:CreateWindow(Config)
 		Parent = TabScrollBarTrack,
 	})
 	Corner(TabScrollBarThumb, 2)
-	table.insert(Library.DividerFrames, TabScrollBarThumb) -- track accent colour
+	table.insert(Library.DividerFrames, TabScrollBarThumb) 
 
 	local function updateTabScrollBar()
 		local abs = TabButtonsHolder.AbsoluteSize.X
@@ -591,37 +587,37 @@ function Library:CreateWindow(Config)
 	TabButtonsHolder:GetPropertyChangedSignal("AbsoluteSize"):Connect(updateTabScrollBar)
 	task.defer(updateTabScrollBar)
 
-	-- Shorter right separator; gap between bell and minimize
+	
 	local SepRight = Create("TextLabel", {
 		Size = UDim2.fromOffset(8, 28), Position = UDim2.new(1, -100, 0.5, -14),
 		BackgroundTransparency = 1, Text = "|", TextSize = 14, Parent = TopBar,
 	})
 	TrackText(SepRight) SepRight.Font = Enum.Font.GothamBold
 
-	-- Notification log history
+	
 	Library.NotificationLog = Library.NotificationLog or {}
 
 	local function makeGlassBtn(parent, xOffset)
 		local btn = Create("TextButton", {
-			Size = UDim2.fromOffset(40, 40),
-			Position = UDim2.new(1, xOffset, 0.5, -20),
-			BackgroundColor3 = Library.Theme.Main,
-			BackgroundTransparency = 0.50,
+			Size = UDim2.fromOffset(42, 42),
+			Position = UDim2.new(1, xOffset, 0.5, -21),
+			BackgroundColor3 = Library.Theme.Element,
+			BackgroundTransparency = 0.35,
 			Text = "",
 			AutoButtonColor = false,
 			Parent = parent,
 		})
-		local btnCorner = Corner(btn, 10)
+		local btnCorner = Corner(btn, 10, "window")
 		DualStroke(btn, 0.45, 0.7)
-		TrackGlassBg(btn)
+		table.insert(Library.ElementBackgrounds, btn)
 		table.insert(Library.WindowCorners, btnCorner)
 		return btn
 	end
 
-	-- Bell = Notification Logs (match hub-name height; Accent icon)
+	
 	local TOP_ICON_BASE, TOP_ICON_ZOOM = 22, 26
 	local function topIconPos(sz)
-		local pad = math.floor((40 - sz) / 2)
+		local pad = math.floor((42 - sz) / 2)
 		return UDim2.fromOffset(pad, pad)
 	end
 	local function wireTopIcon(btn, iconLabel, isActiveFn)
@@ -678,7 +674,7 @@ function Library:CreateWindow(Config)
 		return Library._IsLogViewerOpen and Library._IsLogViewerOpen()
 	end)
 
-	-- Minimize (spaced from bell; Accent icon)
+	
 	local CloseBtn = makeGlassBtn(TopBar, -42)
 	CloseBtn:SetAttribute("TooltipText", "Minimize")
 	local MinusIcon = nil
@@ -739,12 +735,11 @@ function Library:CreateWindow(Config)
 		if Library._UpdateCursorState then Library._UpdateCursorState() end
 	end)
 
-	-- Give tab strip a bit more room for the extra button
-	TabButtonsHolder.Size = UDim2.new(1, -280, 0, 40)
-
+	
+	TabButtonsHolder.Size = UDim2.new(1, -280, 0, 42)
 
 	local BodyFrame = Create("Frame", {
-		Name = "BodyFrame", Size = UDim2.new(1, 0, 1, -54), Position = UDim2.fromOffset(0, 54),
+		Name = "BodyFrame", Size = UDim2.new(1, 0, 1, -58), Position = UDim2.fromOffset(0, 58),
 		BackgroundColor3 = Library.Theme.Main, BackgroundTransparency = 0.45,
 		BorderSizePixel = 0, ClipsDescendants = true, Parent = MasterContainer,
 	})
@@ -754,7 +749,7 @@ function Library:CreateWindow(Config)
 	table.insert(Library.WindowCorners, BodyFrameCorner)
 	TrackGlassBg(BodyFrame)
 
-	-- Default corner radius (matches Display slider default) — includes title overlay
+	
 	Library.CornerRadius = 15
 	Library:ApplyCornerRadius(15)
 
@@ -775,7 +770,7 @@ function Library:CreateWindow(Config)
 		BackgroundTransparency = 1, ZIndex = 2, Parent = BodyFrame,
 	})
 
-	-- ========== Notification Viewer (inside main body) ==========
+	
 	Library.NotificationLog = Library.NotificationLog or {}
 	local LogViewerOpen = false
 
@@ -788,9 +783,9 @@ function Library:CreateWindow(Config)
 		Parent = ContentHolder,
 	})
 
-	-- No separate groupbox background — uses main UI body background only
+	
 	local NotifyBox = Create("Frame", {
-		Size = UDim2.new(1, 0, 1, -48),
+		Size = UDim2.new(1, 0, 1, -42),
 		Position = UDim2.fromOffset(0, 0),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
@@ -852,17 +847,18 @@ function Library:CreateWindow(Config)
 	})
 
 	local SearchRow = Create("Frame", {
-		Size = UDim2.new(1, 0, 0, 40),
-		Position = UDim2.new(0, 0, 1, -44),
+		Size = UDim2.new(1, 0, 0, 42),
+		Position = UDim2.new(0, 0, 1, -42),
 		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
 		ZIndex = 12,
 		Parent = NotifyViewerFrame,
 	})
 	local SearchBox = Create("TextBox", {
-		Size = UDim2.new(1, -100, 0, 34),
-		Position = UDim2.fromOffset(0, 3),
-		BackgroundColor3 = Library.Theme.Card,
-		BackgroundTransparency = 0.35,
+		Size = UDim2.new(1, -108, 1, -8),
+		Position = UDim2.fromOffset(4, 4),
+		BackgroundColor3 = Library.Theme.Main,
+		BackgroundTransparency = 0.55,
 		Text = "",
 		PlaceholderText = "Search...",
 		TextSize = 13,
@@ -871,10 +867,10 @@ function Library:CreateWindow(Config)
 		ZIndex = 13,
 		Parent = SearchRow,
 	})
-	Corner(SearchBox, 8)
-	Stroke(SearchBox, 0.6)
+	Corner(SearchBox, 8, "element")
+	Stroke(SearchBox, 0.45)
 	TrackText(SearchBox)
-	TrackElementBg(SearchBox)
+	TrackGlassBg(SearchBox)
 	Create("UIPadding", {
 		PaddingLeft = UDim.new(0, 12),
 		PaddingRight = UDim.new(0, 12),
@@ -882,20 +878,20 @@ function Library:CreateWindow(Config)
 	})
 
 	local ClearAllBtn = Create("TextButton", {
-		Size = UDim2.fromOffset(90, 34),
-		Position = UDim2.new(1, -90, 0, 3),
-		BackgroundColor3 = Library.Theme.Card,
-		BackgroundTransparency = 0.35,
+		Size = UDim2.fromOffset(96, 34),
+		Position = UDim2.new(1, -100, 0, 4),
+		BackgroundColor3 = Library.Theme.Main,
+		BackgroundTransparency = 0.55,
 		Text = "Clear All",
 		TextSize = 13,
 		AutoButtonColor = false,
 		ZIndex = 13,
 		Parent = SearchRow,
 	})
-	Corner(ClearAllBtn, 8)
-	Stroke(ClearAllBtn, 0.6)
+	Corner(ClearAllBtn, 8, "element")
+	Stroke(ClearAllBtn, 0.45)
 	TrackText(ClearAllBtn)
-	TrackElementBg(ClearAllBtn)
+	TrackGlassBg(ClearAllBtn)
 
 	local function rebuildNotificationLog(filter)
 		for _, child in ipairs(NotifyScroll:GetChildren()) do
@@ -907,7 +903,7 @@ function Library:CreateWindow(Config)
 			local entry = list[i]
 			local hay = ((entry.Text or "") .. " " .. (entry.Title or "") .. " " .. (entry.Time or "")):lower()
 			if q ~= "" and not string.find(hay, q, 1, true) then
-				-- skip
+				
 			else
 				local row = Create("Frame", {
 					Size = UDim2.new(1, -4, 0, 0),
@@ -965,11 +961,11 @@ function Library:CreateWindow(Config)
 			for _, t in pairs(Window.Tabs or {}) do
 				if t.Page then t.Page.Visible = false end
 				if t.Btn then
-					TweenService:Create(t.Btn, TweenInfo.new(0.18), { BackgroundTransparency = 0.50 }):Play()
+					TweenService:Create(t.Btn, TweenInfo.new(0.18), { BackgroundTransparency = 0.45 }):Play()
 				end
 				if t._SetActive then t._SetActive(false) end
 			end
-			-- keep bell icon zoomed while viewer is open
+			
 			if BellIcon then
 				TweenService:Create(BellIcon, TweenInfo.new(0.15), {
 					Size = UDim2.fromOffset(TOP_ICON_ZOOM, TOP_ICON_ZOOM),
@@ -977,7 +973,7 @@ function Library:CreateWindow(Config)
 				}):Play()
 			end
 		else
-			-- restore the most recently selected tab
+			
 			local active = nil
 			for _, t in pairs(Window.Tabs or {}) do
 				if t.Btn and (not active or t.Btn.BackgroundTransparency < active.Btn.BackgroundTransparency) then
@@ -986,12 +982,12 @@ function Library:CreateWindow(Config)
 			end
 			if active then
 				if active.Page then active.Page.Visible = true end
-				TweenService:Create(active.Btn, TweenInfo.new(0.18), { BackgroundTransparency = 0.35 }):Play()
+				TweenService:Create(active.Btn, TweenInfo.new(0.18), { BackgroundTransparency = 0.22 }):Play()
 				if active._SetActive then active._SetActive(true) end
 			elseif Window.Tabs and #Window.Tabs > 0 then
 				local t = Window.Tabs[1]
 				t.Page.Visible = true
-				TweenService:Create(t.Btn, TweenInfo.new(0.18), { BackgroundTransparency = 0.35 }):Play()
+				TweenService:Create(t.Btn, TweenInfo.new(0.18), { BackgroundTransparency = 0.22 }):Play()
 				if t._SetActive then t._SetActive(true) end
 			end
 			if BellIcon then
@@ -1007,7 +1003,7 @@ function Library:CreateWindow(Config)
 		if LogViewerOpen then rebuildNotificationLog(SearchBox.Text) end
 	end)
 	ClearAllBtn.MouseButton1Click:Connect(function()
-		-- Animate rows left → right out (reparent so UIListLayout does not pin Position)
+		
 		local rows = {}
 		for _, child in ipairs(NotifyScroll:GetChildren()) do
 			if child:IsA("Frame") then table.insert(rows, child) end
@@ -1065,10 +1061,9 @@ function Library:CreateWindow(Config)
 	end
 	Library._SetLogViewerVisible = setLogViewerVisible
 	Library._IsLogViewerOpen = function() return LogViewerOpen end
-	-- ========== end Notification Viewer ==========
+	
 
-
-	-- Reverie / Obsidian notification area (top-right)
+	
 	local NotifHolder = Create("Frame", {
 		Name = "NotificationArea",
 		AnchorPoint = Vector2.new(1, 0),
@@ -1100,7 +1095,7 @@ function Library:CreateWindow(Config)
 		end
 		local dur = tonumber(config.Duration or config.Time or 3) or 3
 
-		-- Store in Notification Logs panel
+		
 		if Library._PushNotificationLog then
 			pcall(Library._PushNotificationLog, title, content)
 		end
@@ -1147,7 +1142,7 @@ function Library:CreateWindow(Config)
 		TrackText(T)
 		T.Font = Enum.Font.GothamBold
 
-		-- Timer (seconds remaining) top-right, Obsidian-style
+		
 		local TimerLbl = Create("TextLabel", {
 			Size = UDim2.fromOffset(40, 18),
 			Position = UDim2.new(1, -44, 0, 6),
@@ -1174,7 +1169,7 @@ function Library:CreateWindow(Config)
 		})
 		TrackText(L)
 
-		-- Progress bar at bottom: shrinks from both sides toward the middle
+		
 		local BarBg = Create("Frame", {
 			Size = UDim2.new(1, -12, 0, 3),
 			Position = UDim2.new(0, 6, 1, -7),
@@ -1195,7 +1190,7 @@ function Library:CreateWindow(Config)
 		BarFill.Position = UDim2.new(0.5, 0, 0, 0)
 		Corner(BarFill, 2)
 
-		-- Notification sound disabled
+		
 
 		local startT = tick()
 		local remaining = dur
@@ -1209,7 +1204,7 @@ function Library:CreateWindow(Config)
 			remaining = math.max(0, dur - elapsed)
 			TimerLbl.Text = string.format("%.0fs", remaining)
 			local pct = math.clamp(1 - (elapsed / dur), 0, 1)
-			-- Shrink from both sides toward center
+			
 			BarFill.Size = UDim2.new(pct, 0, 1, 0)
 			BarFill.Position = UDim2.new(0.5, 0, 0, 0)
 			if remaining <= 0 then
@@ -1237,7 +1232,7 @@ function Library:CreateWindow(Config)
 		local text = "[Elysian Logs]: " .. tostring(message)
 		local sent = false
 
-		-- Modern Roblox chat (TextChatService).
+		
 		pcall(function()
 			local textChatService = game:GetService("TextChatService")
 			local channels = textChatService:FindFirstChild("TextChannels")
@@ -1248,7 +1243,7 @@ function Library:CreateWindow(Config)
 			end
 		end)
 
-		-- Legacy chat fallback for places that do not expose TextChatService channels.
+		
 		if not sent then
 			task.spawn(function()
 				for _ = 1, 8 do
@@ -1354,7 +1349,7 @@ function Library:CreateWindow(Config)
 		end
 	end))
 
-	-- Window table declared earlier
+	
 
 	local function AttachElements(Container, NextOrder)
 		Library._AttachElements = AttachElements
@@ -1428,7 +1423,7 @@ function Library:CreateWindow(Config)
 			})
 			TrackText(TL)
 
-			-- Inline keybind button placed immediately before the checkbox
+			
 			if hasKeybind and KeyObj then
 				local BindBtn = Create("TextButton", {
 					Size = UDim2.fromOffset(44, 20),
@@ -1456,7 +1451,7 @@ function Library:CreateWindow(Config)
 
 			end
 
-			-- Obsidian-style checkbox (square + checkmark)
+			
 			local Btn = Create("TextButton", {
 				Size = UDim2.fromOffset(20, 20),
 				Position = UDim2.new(1, -22, 0.5, -10),
@@ -1498,8 +1493,8 @@ function Library:CreateWindow(Config)
 				if Opts.Callback then Opts.Callback(self.Value) end
 			end
 
-			-- One tracked input listener per keyed toggle. Key presses and mouse clicks
-			-- both call the same SetValue path, so callbacks and visuals stay in sync.
+			
+			
 			if hasKeybind and KeyObj then
 				track(UserInputService.InputBegan:Connect(function(input, gameProcessed)
 					if binding then
@@ -1547,7 +1542,7 @@ function Library:CreateWindow(Config)
 				PlaceholderColor3 = Library.Theme.SubText, Text = InputObj.Value, TextSize = 13,
 				ClearTextOnFocus = false, LayoutOrder = NextOrder(), Parent = Container,
 			})
-			Corner(Box, 6) Stroke(Box, 0.7) TrackText(Box)
+			Corner(Box, 6, "element") Stroke(Box, 0.7) TrackText(Box)
 			TrackElementBg(Box)
 			function InputObj:SetValue(val)
 				self.Value = tostring(val) Box.Text = self.Value
@@ -1611,7 +1606,7 @@ function Library:CreateWindow(Config)
 
 		function Group:AddDropdown(Flag, Opts)
 			local Values = Opts.Values or {}
-			-- Default is nil unless explicitly provided (no auto-select first value)
+			
 			local DropObj: any = { Value = Opts.Default }
 			local open = false
 			local rebuild
@@ -1630,7 +1625,7 @@ function Library:CreateWindow(Config)
 			Corner(Btn, 6, "element") Stroke(Btn, 0.7)
 			TrackElementBg(Btn)
 
-			-- Value text (no "▼" text anymore; chevron is a proper lucide icon at extreme right)
+			
 			local IconsMap = Opts.Icons or {}
 			local SelectedIcon = Create("ImageLabel", {
 				Size = UDim2.fromOffset(16, 16),
@@ -1675,7 +1670,7 @@ function Library:CreateWindow(Config)
 			end
 			setDisplay(DropObj.Value)
 
-			-- Chevron-down lucide icon (falls back to text arrow if the asset is missing)
+			
 			local chevronImg = Lucide("chevron-down")
 			if chevronImg ~= "" then
 				local Chevron = Create("ImageLabel", {
@@ -1718,7 +1713,7 @@ function Library:CreateWindow(Config)
 						Size = UDim2.new(1, 0, 0, 28), BackgroundTransparency = 1,
 						Text = "", TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, Parent = ListFrame,
 					})
-					-- Checkbox indicator (Vector3-new style)
+					
 					local CheckBox = Create("Frame", {
 						Size = UDim2.fromOffset(16, 16),
 						Position = UDim2.fromOffset(8, 6),
@@ -1781,7 +1776,7 @@ function Library:CreateWindow(Config)
 						DropObj:SetValue(v)
 						open = false
 						ListFrame.Visible = false
-						-- refresh all checks
+						
 						rebuild(Values)
 					end)
 					table.insert(itemButtons, Item)
@@ -1844,7 +1839,6 @@ function Library:CreateWindow(Config)
 			return KeyObj
 		end
 
-
 		function Group:AddColorPicker(Flag, Opts)
 			local ColorObj: any = { Value = Opts.Default or Color3.new(1, 1, 1) }
 			local open = false
@@ -1861,24 +1855,30 @@ function Library:CreateWindow(Config)
 				Size = UDim2.fromOffset(28, 20), Position = UDim2.new(1, -30, 0.5, -10),
 				BackgroundColor3 = ColorObj.Value, Text = "", Parent = Row,
 			})
-			Corner(Swatch, 5) Stroke(Swatch, 0.4)
+			Corner(Swatch, 5, "element") Stroke(Swatch, 0.4)
 
+			local floatParent = ScreenGui
 			local Panel = Create("Frame", {
-				Size = UDim2.new(1, 0, 0, 210), BackgroundColor3 = Library.Theme.TopBar,
-				Visible = false, LayoutOrder = NextOrder(), Parent = Container,
+				Size = UDim2.fromOffset(220, 210),
+				BackgroundColor3 = Library.Theme.Main,
+				BackgroundTransparency = 0.12,
+				Visible = false,
+				ZIndex = 250,
+				Parent = floatParent,
 			})
-			Corner(Panel, 8) Stroke(Panel, 0.55)
+			Corner(Panel, 10, "window") DualStroke(Panel, 0.4, 0.65)
+			TrackGlassBg(Panel)
 
 			local SV = Create("ImageButton", {
 				Size = UDim2.fromOffset(160, 140), Position = UDim2.fromOffset(10, 10),
 				BackgroundColor3 = Color3.fromRGB(255, 0, 0), Image = "rbxassetid://4155801252",
-				AutoButtonColor = false, Parent = Panel,
+				AutoButtonColor = false, ZIndex = 251, Parent = Panel,
 			})
 			Corner(SV, 4)
 
 			local HueBar = Create("ImageButton", {
 				Size = UDim2.fromOffset(18, 140), Position = UDim2.fromOffset(178, 10),
-				BackgroundColor3 = Color3.new(1, 1, 1), AutoButtonColor = false, Parent = Panel,
+				BackgroundColor3 = Color3.new(1, 1, 1), AutoButtonColor = false, ZIndex = 251, Parent = Panel,
 			})
 			Corner(HueBar, 4)
 			local hueGrad = Instance.new("UIGradient")
@@ -1897,106 +1897,147 @@ function Library:CreateWindow(Config)
 			local HexBox = Create("TextBox", {
 				Size = UDim2.fromOffset(90, 24), Position = UDim2.fromOffset(10, 158),
 				BackgroundColor3 = Library.Theme.Element, Text = "#ffffff", TextSize = 12,
-				ClearTextOnFocus = false, Parent = Panel,
+				ClearTextOnFocus = false, ZIndex = 251, Parent = Panel,
 			})
-			Corner(HexBox, 4) Stroke(HexBox, 0.7) TrackText(HexBox)
+			Corner(HexBox, 4, "element") Stroke(HexBox, 0.7) TrackText(HexBox)
 
 			local RgbBox = Create("TextBox", {
-				Size = UDim2.fromOffset(100, 24), Position = UDim2.fromOffset(108, 158),
-				BackgroundColor3 = Library.Theme.Element, Text = "255, 255, 255", TextSize = 12,
-				ClearTextOnFocus = false, Parent = Panel,
+				Size = UDim2.fromOffset(100, 24), Position = UDim2.fromOffset(106, 158),
+				BackgroundColor3 = Library.Theme.Element, Text = "255, 255, 255", TextSize = 11,
+				ClearTextOnFocus = false, ZIndex = 251, Parent = Panel,
 			})
-			Corner(RgbBox, 4) Stroke(RgbBox, 0.7) TrackText(RgbBox)
+			Corner(RgbBox, 4, "element") Stroke(RgbBox, 0.7) TrackText(RgbBox)
 
-			local CopyBtn = Create("TextButton", {
-				Size = UDim2.fromOffset(90, 22), Position = UDim2.fromOffset(10, 186),
-				BackgroundColor3 = Library.Theme.Element, Text = "Copy color", TextSize = 11, Parent = Panel,
-			})
-			Corner(CopyBtn, 4) TrackText(CopyBtn)
-
-			local PasteBtn = Create("TextButton", {
-				Size = UDim2.fromOffset(100, 22), Position = UDim2.fromOffset(108, 186),
-				BackgroundColor3 = Library.Theme.Element, Text = "Paste color", TextSize = 11, Parent = Panel,
-			})
-			Corner(PasteBtn, 4) TrackText(PasteBtn)
-
-			local h, s, v = ColorObj.Value:ToHSV()
-			local function toHex(c)
-				return string.format("#%02x%02x%02x", math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5))
+			local hue, sat, val = 0, 0, 1
+			do
+				local h, s, v = ColorObj.Value:ToHSV()
+				hue, sat, val = h, s, v
 			end
-			local function toRgb(c)
-				return string.format("%d, %d, %d", math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5))
-			end
-			local function refreshUI()
-				local c = Color3.fromHSV(h, s, v)
+
+			local function refreshFromHSV()
+				local c = Color3.fromHSV(hue, sat, val)
 				ColorObj.Value = c
 				Swatch.BackgroundColor3 = c
-				SV.BackgroundColor3 = Color3.fromHSV(h, 1, 1)
-				HexBox.Text = toHex(c)
-				RgbBox.Text = toRgb(c)
+				SV.BackgroundColor3 = Color3.fromHSV(hue, 1, 1)
+				HexBox.Text = string.format("#%02X%02X%02X", math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5))
+				RgbBox.Text = string.format("%d, %d, %d", math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5))
 				if Opts.Callback then Opts.Callback(c) end
 			end
-			function ColorObj:SetValue(col) h, s, v = col:ToHSV() refreshUI() end
 
-			local function pickSV(input)
-				local x = math.clamp((input.Position.X - SV.AbsolutePosition.X) / math.max(SV.AbsoluteSize.X, 1), 0, 1)
-				local y = math.clamp((input.Position.Y - SV.AbsolutePosition.Y) / math.max(SV.AbsoluteSize.Y, 1), 0, 1)
-				s, v = x, 1 - y refreshUI()
+			local function posPanel()
+				local abs = Swatch.AbsolutePosition
+				local size = Swatch.AbsoluteSize
+				local guiSize = floatParent.AbsoluteSize
+				local px = abs.X + size.X + 8
+				local py = abs.Y
+				if px + 220 > guiSize.X then
+					px = abs.X - 220 - 8
+				end
+				if py + 210 > guiSize.Y then
+					py = math.max(4, guiSize.Y - 214)
+				end
+				Panel.Position = UDim2.fromOffset(px, py)
 			end
-			local function pickHue(input)
-				local y = math.clamp((input.Position.Y - HueBar.AbsolutePosition.Y) / math.max(HueBar.AbsoluteSize.Y, 1), 0, 1)
-				h = y refreshUI()
-			end
-			local dragSV, dragHue = false, false
-			SV.InputBegan:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 then dragSV = true pickSV(i) end end)
-			HueBar.InputBegan:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 then dragHue = true pickHue(i) end end)
-			track(UserInputService.InputChanged:Connect(function(i)
-				if i.UserInputType == Enum.UserInputType.MouseMovement then
-					if dragSV then pickSV(i) elseif dragHue then pickHue(i) end
+
+			local draggingSV, draggingHue = false, false
+			SV.InputBegan:Connect(function(input)
+				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+					draggingSV = true
+				end
+			end)
+			HueBar.InputBegan:Connect(function(input)
+				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+					draggingHue = true
+				end
+			end)
+			track(UserInputService.InputEnded:Connect(function(input)
+				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+					draggingSV, draggingHue = false, false
 				end
 			end))
-			track(UserInputService.InputEnded:Connect(function(i)
-				if i.UserInputType == Enum.UserInputType.MouseButton1 then dragSV, dragHue = false, false end
+			track(UserInputService.InputChanged:Connect(function(input)
+				if not open then return end
+				if input.UserInputType ~= Enum.UserInputType.MouseMovement and input.UserInputType ~= Enum.UserInputType.Touch then return end
+				if draggingSV then
+					local rel = input.Position - SV.AbsolutePosition
+					sat = math.clamp(rel.X / SV.AbsoluteSize.X, 0, 1)
+					val = 1 - math.clamp(rel.Y / SV.AbsoluteSize.Y, 0, 1)
+					refreshFromHSV()
+				elseif draggingHue then
+					local rel = input.Position - HueBar.AbsolutePosition
+					hue = math.clamp(rel.Y / HueBar.AbsoluteSize.Y, 0, 1)
+					refreshFromHSV()
+				end
 			end))
+
 			HexBox.FocusLost:Connect(function()
 				local hex = HexBox.Text:gsub("#", "")
 				if #hex == 6 then
-					local r, g, b = tonumber(hex:sub(1, 2), 16), tonumber(hex:sub(3, 4), 16), tonumber(hex:sub(5, 6), 16)
-					if r and g and b then ColorObj:SetValue(Color3.fromRGB(r, g, b)) end
+					local r = tonumber(hex:sub(1, 2), 16)
+					local g = tonumber(hex:sub(3, 4), 16)
+					local b = tonumber(hex:sub(5, 6), 16)
+					if r and g and b then
+						local c = Color3.fromRGB(r, g, b)
+						local h, s, v = c:ToHSV()
+						hue, sat, val = h, s, v
+						refreshFromHSV()
+					end
 				end
 			end)
 			RgbBox.FocusLost:Connect(function()
 				local r, g, b = RgbBox.Text:match("(%d+)%s*,%s*(%d+)%s*,%s*(%d+)")
-				if r then ColorObj:SetValue(Color3.fromRGB(tonumber(r), tonumber(g), tonumber(b))) end
-			end)
-			CopyBtn.MouseButton1Click:Connect(function()
-				if setclipboard then setclipboard(toHex(ColorObj.Value)) Library:Notify("Copied " .. toHex(ColorObj.Value), 1.5) end
-			end)
-			PasteBtn.MouseButton1Click:Connect(function()
-				if getclipboard then
-					local ok, clip = pcall(getclipboard)
-					if ok and type(clip) == "string" then
-						HexBox.Text = clip
-						local hex = clip:gsub("#", "")
-						if #hex == 6 then
-							local r = tonumber(hex:sub(1, 2), 16)
-							local g = tonumber(hex:sub(3, 4), 16)
-							local b = tonumber(hex:sub(5, 6), 16)
-							if r and g and b then ColorObj:SetValue(Color3.fromRGB(r, g, b)) end
-						end
-					end
+				if r then
+					local c = Color3.fromRGB(tonumber(r), tonumber(g), tonumber(b))
+					local h, s, v = c:ToHSV()
+					hue, sat, val = h, s, v
+					refreshFromHSV()
 				end
 			end)
-			Swatch.MouseButton1Click:Connect(function() open = not open Panel.Visible = open end)
-			refreshUI()
+
+			local function closePanel()
+				open = false
+				Panel.Visible = false
+			end
+			local function openPanel()
+				open = true
+				posPanel()
+				Panel.Visible = true
+				refreshFromHSV()
+			end
+
+			Swatch.MouseButton1Click:Connect(function()
+				if open then closePanel() else openPanel() end
+			end)
+			track(UserInputService.InputBegan:Connect(function(input)
+				if not open then return end
+				if input.UserInputType == Enum.UserInputType.MouseButton1 then
+					local p = input.Position
+					local pp, ps = Panel.AbsolutePosition, Panel.AbsoluteSize
+					local sp, ss = Swatch.AbsolutePosition, Swatch.AbsoluteSize
+					local inPanel = p.X >= pp.X and p.X <= pp.X + ps.X and p.Y >= pp.Y and p.Y <= pp.Y + ps.Y
+					local inSwatch = p.X >= sp.X and p.X <= sp.X + ss.X and p.Y >= sp.Y and p.Y <= sp.Y + ss.Y
+					if not inPanel and not inSwatch then
+						closePanel()
+					end
+				end
+			end))
+
+			function ColorObj:SetValue(c)
+				self.Value = c
+				Swatch.BackgroundColor3 = c
+				local h, s, v = c:ToHSV()
+				hue, sat, val = h, s, v
+				if open then refreshFromHSV() end
+				if Opts.Callback then Opts.Callback(c) end
+			end
 			getgenv().Options[Flag] = ColorObj
+			refreshFromHSV()
 			return ColorObj
 		end
 
-
 		function Group:AddProfileViewer()
-			-- Static Roblox account avatar (UserId thumbnail + 3D fallback)
-			-- No extra background — fully adapts to groupbox / theme background colour
+			
+			
 			local Holder = Create("Frame", {
 				Size = UDim2.new(1, 0, 0, 176),
 				BackgroundTransparency = 1,
@@ -2015,7 +2056,7 @@ function Library:CreateWindow(Config)
 			})
 			Corner(Stage, 10)
 
-			-- Primary: official headshot thumbnail (static, reliable)
+			
 			local AvatarImage = Create("ImageLabel", {
 				Size = UDim2.fromScale(1, 1),
 				BackgroundTransparency = 1,
@@ -2025,7 +2066,7 @@ function Library:CreateWindow(Config)
 				Parent = Stage,
 			})
 
-			-- Fallback 3D bust if thumbnail fails
+			
 			local Viewport = Create("ViewportFrame", {
 				Size = UDim2.fromScale(1, 1),
 				BackgroundTransparency = 1,
@@ -2135,8 +2176,7 @@ function Library:CreateWindow(Config)
 			return Holder
 		end
 
-
-		-- Obsidian-style tabbox inside a groupbox
+		
 		function Group:AddTabbox()
 			local TabboxHolder = Create("Frame", {
 				Size = UDim2.new(1, 0, 0, 0),
@@ -2214,7 +2254,7 @@ function Library:CreateWindow(Config)
 			return Tabbox
 		end
 
-		-- Obsidian-style one-line toggle + two color swatches (fill / outline)
+		
 		function Group:AddToggleWithColors(Flag, Opts)
 			Opts = Opts or {}
 			local ToggleObj: any = { Value = Opts.Default or false }
@@ -2238,7 +2278,7 @@ function Library:CreateWindow(Config)
 			})
 			TrackText(TL)
 
-			-- Outline swatch (rightmost before checkbox)
+			
 			local OutlineSwatch = Create("TextButton", {
 				Size = UDim2.fromOffset(18, 18),
 				Position = UDim2.new(1, -70, 0.5, -9),
@@ -2249,7 +2289,7 @@ function Library:CreateWindow(Config)
 			})
 			Corner(OutlineSwatch, 4) Stroke(OutlineSwatch, 0.4)
 
-			-- Fill swatch
+			
 			local FillSwatch = Create("TextButton", {
 				Size = UDim2.fromOffset(18, 18),
 				Position = UDim2.new(1, -48, 0.5, -9),
@@ -2260,7 +2300,7 @@ function Library:CreateWindow(Config)
 			})
 			Corner(FillSwatch, 4) Stroke(FillSwatch, 0.4)
 
-			-- Checkbox
+			
 			local Btn = Create("TextButton", {
 				Size = UDim2.fromOffset(20, 20),
 				Position = UDim2.new(1, -22, 0.5, -10),
@@ -2313,7 +2353,7 @@ function Library:CreateWindow(Config)
 				if Opts.OutlineCallback then Opts.OutlineCallback(c) end
 			end
 
-			-- Compact color panels (open below row, shared pattern)
+			
 			local function makeColorPanel(swatch, colorObj)
 				local open = false
 				local Panel = Create("Frame", {
@@ -2370,7 +2410,7 @@ function Library:CreateWindow(Config)
 	end
 	Library._AttachElements = AttachElements
 
-	-- Floating layer for popped-out groupboxes (Obsidian-style)
+	
 	local FloatLayer = Create("Frame", {
 		Name = "FloatLayer",
 		Size = UDim2.fromScale(1, 1),
@@ -2391,43 +2431,33 @@ function Library:CreateWindow(Config)
 			AutomaticSize = Enum.AutomaticSize.Y,
 			BackgroundColor3 = Library.Theme.Card,
 			BackgroundTransparency = 0.40,
+			ClipsDescendants = true,
 			Parent = Column,
 			ZIndex = 2,
 		})
-		Corner(Box, 12)
+		local BoxCorner = Corner(Box, 12, "window")
 		DualStroke(Box, 0.5, 0.72)
 		TrackGroupboxBg(Box)
 
-		-- Obsidian-style title bar: darker strip connected to the groupbox
 		local Header = Create("Frame", {
-			Size = UDim2.new(1, 0, 0, 28),
+			Size = UDim2.new(1, 0, 0, 32),
 			BackgroundColor3 = Library.Theme.Element,
-			BackgroundTransparency = 0.25,
+			BackgroundTransparency = 0.15,
 			BorderSizePixel = 0,
 			LayoutOrder = 0,
 			Parent = Box,
 			ZIndex = 3,
 		})
-		-- Match top corners of the groupbox; square bottom edge of title bar
-		local HeaderCorner = Corner(Header, 12)
-		Create("Frame", {
-			Size = UDim2.new(1, 0, 0, 14),
-			Position = UDim2.new(0, 0, 1, -14),
-			BackgroundColor3 = Library.Theme.Element,
-			BackgroundTransparency = 0.25,
-			BorderSizePixel = 0,
-			ZIndex = 3,
-			Parent = Header,
-		})
-		-- Track header for theme Element colour updates
 		Library.ElementBackgrounds = Library.ElementBackgrounds or {}
 		table.insert(Library.ElementBackgrounds, Header)
+		Library.GroupboxHeaders = Library.GroupboxHeaders or {}
+		table.insert(Library.GroupboxHeaders, Header)
 
-		-- title icon
+		
 		local titleIconImg = Lucide(IconName or "box")
 		local TitleIcon = Create("ImageLabel", {
 			Size = UDim2.fromOffset(16, 16),
-			Position = UDim2.fromOffset(10, 6),
+			Position = UDim2.fromOffset(12, 8),
 			BackgroundTransparency = 1,
 			Image = titleIconImg,
 			ZIndex = 4,
@@ -2437,7 +2467,7 @@ function Library:CreateWindow(Config)
 
 		local TitleLbl = Create("TextLabel", {
 			Size = UDim2.new(1, -80, 1, 0),
-			Position = UDim2.fromOffset(32, 0),
+			Position = UDim2.fromOffset(34, 0),
 			BackgroundTransparency = 1,
 			Text = Title,
 			TextSize = 14,
@@ -2448,7 +2478,7 @@ function Library:CreateWindow(Config)
 		TrackText(TitleLbl)
 		TitleLbl.Font = Enum.Font.GothamBold
 
-		-- Collapse chevron (Obsidian-style) — rotates clockwise on toggle
+		
 		local collapsed = false
 		local ChevronBtn = Create("TextButton", {
 			Size = UDim2.fromOffset(22, 22),
@@ -2469,7 +2499,7 @@ function Library:CreateWindow(Config)
 		})
 		TrackIcon(ChevronIcon)
 
-		-- collapse state (ContentContainer created after layout setup)
+		
 		local ContentContainer
 		local function toggleCollapse()
 			if not ContentContainer then return end
@@ -2483,13 +2513,13 @@ function Library:CreateWindow(Config)
 				ContentContainer.AutomaticSize = Enum.AutomaticSize.Y
 				ContentContainer.Visible = true
 			end
-			-- Smooth clockwise rotation (180° each toggle)
+			
 			local targetRot = collapsed and 180 or 360
 			TweenService:Create(ChevronIcon, TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
 				Rotation = targetRot,
 			}):Play()
 			if not collapsed then
-				-- Reset to 0 after full circle so next collapse starts clean
+				
 				task.delay(0.28, function()
 					if ChevronIcon and ChevronIcon.Parent and not collapsed then
 						ChevronIcon.Rotation = 0
@@ -2499,7 +2529,7 @@ function Library:CreateWindow(Config)
 		end
 		ChevronBtn.MouseButton1Click:Connect(toggleCollapse)
 
-		-- Pop-out grip (drag out of main UI like Obsidian)
+		
 		local PopBtn = Create("TextButton", {
 			Size = UDim2.fromOffset(22, 22),
 			Position = UDim2.new(1, -26, 0.5, -11),
@@ -2518,15 +2548,8 @@ function Library:CreateWindow(Config)
 		})
 		TrackIcon(PopIcon)
 
-		Create("UIPadding", {
-			PaddingTop = UDim.new(0, 10),
-			PaddingBottom = UDim.new(0, 12),
-			PaddingLeft = UDim.new(0, 12),
-			PaddingRight = UDim.new(0, 12),
-			Parent = Box,
-		})
 		Create("UIListLayout", {
-			Padding = UDim.new(0, 7),
+			Padding = UDim.new(0, 0),
 			SortOrder = Enum.SortOrder.LayoutOrder,
 			Parent = Box,
 		})
@@ -2541,13 +2564,20 @@ function Library:CreateWindow(Config)
 			Visible = true,
 			Parent = Box,
 		})
+		Create("UIPadding", {
+			PaddingTop = UDim.new(0, 10),
+			PaddingBottom = UDim.new(0, 12),
+			PaddingLeft = UDim.new(0, 12),
+			PaddingRight = UDim.new(0, 12),
+			Parent = ContentContainer,
+		})
 		Create("UIListLayout", {
 			Padding = UDim.new(0, 7),
 			SortOrder = Enum.SortOrder.LayoutOrder,
 			Parent = ContentContainer,
 		})
 
-		-- Pop-out state
+		
 		local popped = false
 		local homeParent = Column
 		local floating = false
@@ -2563,7 +2593,7 @@ function Library:CreateWindow(Config)
 
 		local function undock()
 			popped = true
-			-- Capture absolute position before reparent
+			
 			local abs = Box.AbsolutePosition
 			local absSize = Box.AbsoluteSize
 			Box.Parent = FloatLayer
@@ -2580,7 +2610,7 @@ function Library:CreateWindow(Config)
 			end
 		end)
 
-		-- Drag when popped (header drag)
+		
 		Header.InputBegan:Connect(function(input)
 			if not popped then
 				return
@@ -2606,7 +2636,7 @@ function Library:CreateWindow(Config)
 			end
 		end))
 
-		-- Also allow dragging the box out by holding header and pulling far (optional snap-out)
+		
 		local pullStart = nil
 		Header.InputBegan:Connect(function(input)
 			if popped then
@@ -2625,7 +2655,7 @@ function Library:CreateWindow(Config)
 				if math.abs(d.X) > 48 or math.abs(d.Y) > 48 then
 					pullStart = nil
 					undock()
-					-- seed drag
+					
 					dragPop = true
 					popStart = input.Position
 					boxStart = Box.Position
@@ -2638,9 +2668,9 @@ function Library:CreateWindow(Config)
 			end
 		end))
 
-		-- Attach elements into the collapsible content container
+		
 		local GroupApi = AttachElements(ContentContainer, NextOrder)
-		-- expose collapse helpers (call toggleCollapse, never :Fire on a signal)
+		
 		GroupApi.Collapse = function()
 			if not collapsed then toggleCollapse() end
 		end
@@ -2651,7 +2681,7 @@ function Library:CreateWindow(Config)
 		return GroupApi
 	end
 
-	-- Tooltip helper (Obsidian-like)
+	
 	local TooltipFrame = Create("Frame", {
 		Name = "ElysianTooltip",
 		Size = UDim2.fromOffset(0, 28),
@@ -2693,7 +2723,7 @@ function Library:CreateWindow(Config)
 		TooltipFrame.Visible = false
 	end
 
-	-- Click sound for tabs / top-bar buttons
+	
 	local TabClickSound = Instance.new("Sound")
 	TabClickSound.Name = "ElysianTabClick"
 	TabClickSound.SoundId = "rbxassetid://8686400790"
@@ -2715,24 +2745,23 @@ function Library:CreateWindow(Config)
 	}
 
 	function Window:AddTab(IconName)
-		-- Same size as notification viewer / minimize buttons (40x40)
+		
 		local TabBtn = Create("TextButton", {
-			Size = UDim2.fromOffset(40, 40),
-			BackgroundColor3 = Library.Theme.Main,
-			BackgroundTransparency = 0.50,
+			Size = UDim2.fromOffset(42, 42),
+			BackgroundColor3 = Library.Theme.Element,
+			BackgroundTransparency = 0.35,
 			Text = "",
 			AutoButtonColor = false,
 			Parent = TabButtonsHolder,
 		})
-		local tabCorner = Corner(TabBtn, 10)
+		local tabCorner = Corner(TabBtn, 10, "window")
 		DualStroke(TabBtn, 0.45, 0.7)
-		TrackGlassBg(TabBtn)
+		table.insert(Library.ElementBackgrounds, TabBtn)
 		table.insert(Library.WindowCorners, tabCorner)
-		-- Larger base icon (22px); hover/active = 26px
 		local ICON_BASE = 22
 		local ICON_ZOOM = 26
 		local function iconPos(sz)
-			local pad = math.floor((40 - sz) / 2)
+			local pad = math.floor((42 - sz) / 2)
 			return UDim2.fromOffset(pad, pad)
 		end
 		local Icon = Create("ImageLabel", {
@@ -2757,7 +2786,7 @@ function Library:CreateWindow(Config)
 			}):Play()
 		end
 
-		-- Hover zoom (icon only) + tooltip — inactive tabs only shrink on leave
+		
 		TabBtn.MouseEnter:Connect(function()
 			showTooltip(displayName, TabBtn)
 			setIconZoom(true)
@@ -2786,18 +2815,18 @@ function Library:CreateWindow(Config)
 		local function SelectTab()
 			if Library._PlayClickSound then Library._PlayClickSound() end
 			hideTooltip()
-			-- Close notification viewer if open
+			
 			if Library._IsLogViewerOpen and Library._IsLogViewerOpen() and Library._SetLogViewerVisible then
 				Library._SetLogViewerVisible(false)
 			end
 			for _, t in pairs(Window.Tabs) do
 				t.Page.Visible = false
-				TweenService:Create(t.Btn, TweenInfo.new(0.18), { BackgroundTransparency = 0.50 }):Play()
+				TweenService:Create(t.Btn, TweenInfo.new(0.18), { BackgroundTransparency = 0.45 }):Play()
 				if t._SetActive then t._SetActive(false) end
 			end
 			TabPage.Visible = true
-			TweenService:Create(TabBtn, TweenInfo.new(0.18), { BackgroundTransparency = 0.35 }):Play()
-			-- Click pulse: briefly larger, settle at zoom size (active)
+			TweenService:Create(TabBtn, TweenInfo.new(0.18), { BackgroundTransparency = 0.22 }):Play()
+			
 			isActive = true
 			TweenService:Create(Icon, TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
 				Size = UDim2.fromOffset(ICON_ZOOM + 4, ICON_ZOOM + 4),
@@ -2830,8 +2859,7 @@ function Library:CreateWindow(Config)
 		return Tab
 	end
 
-
-	-- Wire tooltips for Bell / Minimize (after helpers exist)
+	
 	pcall(function()
 		if BellBtn then
 			BellBtn.MouseEnter:Connect(function() showTooltip("Notification Viewer", BellBtn) end)
@@ -2851,14 +2879,13 @@ local BaseCreateWindow = Library.CreateWindow
 function Library:CreateWindow(Config)
 	local Window, MasterContainer = BaseCreateWindow(self, Config)
 
-
-	-- Custom cursor: plus icon only. Visible only while the UI is open.
-	-- When UI is hidden, original game cursor + mouse behavior are restored
-	-- (Obsidian-style toggle on MasterContainer.Visible).
+	
+	
+	
 	do
 		local cursorParent = (pcall(function() return CoreGui.Name end) and CoreGui) or LocalPlayer:WaitForChild("PlayerGui")
 
-		-- DisplayOrder above main UI (1e9) so cursor is always on top
+		
 		local CursorScreenGui = Create("ScreenGui", {
 			Name = "ElysianCursorGui",
 			ResetOnSpawn = false,
@@ -2890,7 +2917,7 @@ function Library:CreateWindow(Config)
 			ZIndex = 10001,
 			Parent = ElysianCursor,
 		})
-		-- Stroke so the cursor stays visible over any UI colour
+		
 		Create("UIStroke", {
 			Color = Color3.fromRGB(0, 0, 0),
 			Thickness = 1.25,
@@ -2923,10 +2950,10 @@ function Library:CreateWindow(Config)
 					savedMouseBehavior = nil
 				end
 				ElysianCursor.Visible = false
-				-- Correct the restored state for the CURRENT view. If the UI was
-				-- opened in first person (saved = LockCenter) and the player zoomed
-				-- out to third while the UI was open, the restore would leave the
-				-- mouse stuck locked in third person. Fix it once here.
+				
+				
+				
+				
 				local cam = workspace.CurrentCamera
 				local char = LocalPlayer.Character
 				local head = char and char:FindFirstChild("Head")
@@ -2947,12 +2974,12 @@ function Library:CreateWindow(Config)
 
 		track(RunService.RenderStepped:Connect(function()
 			if ElysianCursor.Visible then
-				-- Keep mouse free for UI interaction and third-person camera rotation
-				-- (Obsidian-style). Only correct LockCenter; do not fight other behaviors.
+				
+				
 				if UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter then
 					UserInputService.MouseBehavior = Enum.MouseBehavior.Default
 				end
-				-- GetMouseLocation is the tip of the OS cursor; pin the + centre slightly below-right of tip
+				
 				local pos = UserInputService:GetMouseLocation()
 				local sz = ElysianCursor.AbsoluteSize
 				ElysianCursor.Position = UDim2.fromOffset(pos.X - sz.X * 0.5, pos.Y - sz.Y * 0.5)
@@ -3016,7 +3043,7 @@ function Library:CreateWindow(Config)
 		end
 	end
 
-	-- Resize handle (bottom-right corner, move-diagonal-2)
+	
 	do
 		if MasterContainer then
 			local ResizeHandle = Create("TextButton", {
