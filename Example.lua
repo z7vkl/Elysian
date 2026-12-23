@@ -1,108 +1,98 @@
--- Still in Development.
+-- Example
+
+local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/z7vkl/Elysian/refs/heads/main/Source.lua"))()
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
-local UserInputService = game:GetService("UserInputService")
 local HttpService = game:GetService("HttpService")
 local LocalPlayer = Players.LocalPlayer
 
--- Load Library 
-local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/z7vkl/Elysian/refs/heads/main/Library.lua"))()
+local function getHumanoid()
+	local char = LocalPlayer.Character
+	if not char then return nil end
+	return char:FindFirstChildOfClass("Humanoid")
+end
 
--- Remove notification sound
-Library.NotifySoundId = ""
+local WalkSpeedValue = 16
+local WalkSpeedEnabled = false
+
+local function applyWalkSpeed()
+	local hum = getHumanoid()
+	if not hum then return end
+	hum.WalkSpeed = WalkSpeedEnabled and WalkSpeedValue or 16
+end
+
+LocalPlayer.CharacterAdded:Connect(function()
+	task.wait(0.25)
+	applyWalkSpeed()
+end)
+
+RunService.Heartbeat:Connect(function()
+	if not WalkSpeedEnabled then return end
+	local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+	if hum and math.abs(hum.WalkSpeed - WalkSpeedValue) > 0.05 then
+		hum.WalkSpeed = WalkSpeedValue
+	end
+end)
 
 local Window = Library:CreateWindow({
 	Title = "Elysian",
 	ToggleKeybind = Enum.KeyCode.RightControl,
 })
 
---  Helpers
-local function getHumanoid()
-	local char = LocalPlayer.Character
-	return char and char:FindFirstChildOfClass("Humanoid")
+---------------------------------------------------------------------------
+-- TAB 1 — General (globe)
+---------------------------------------------------------------------------
+
+local GeneralTab = Window:AddTab("globe")
+
+local InfoBox = GeneralTab:AddLeftGroupbox("Info", "user")
+
+local ProfileViewer = InfoBox:AddProfileViewer()
+if ProfileViewer then
+	ProfileViewer.Size = UDim2.new(1, 0, 0, 260)
 end
 
-local WalkSpeedValue = 16
-local WalkSpeedEnabled = false
-local ThirdPersonEnabled = false
-local FOVValue = 70
+InfoBox:AddDivider()
+InfoBox:AddRichLabel('<font color="#FFFFFF"><b>This is a example Ui,</b></font>')
+InfoBox:AddRichLabel('<font color="#FFFFFF"><b>Explore what you like the most about the Ui.</b></font>')
 
--- Infinite Yield–style walkspeed: keep applying while enabled
-RunService.Heartbeat:Connect(function()
-	if not WalkSpeedEnabled then return end
-	local hum = getHumanoid()
-	if hum and hum.WalkSpeed ~= WalkSpeedValue then
-		hum.WalkSpeed = WalkSpeedValue
-	end
-end)
+local InteractBox = GeneralTab:AddRightGroupbox("Interactive Elements", "settings")
 
-LocalPlayer.CharacterAdded:Connect(function(char)
-	task.wait(0.3)
-	local hum = char:FindFirstChildOfClass("Humanoid")
-	if hum then
-		if WalkSpeedEnabled then
-			hum.WalkSpeed = WalkSpeedValue
-		end
-	end
-end)
-
--- TAB 1 — Home 
-local HomeTab = Window:AddTab("home")
-
--- Left: Profile
-local ProfileBox = HomeTab:AddLeftGroupbox("Profile", "user")
-local ProfileViewer = ProfileBox:AddProfileViewer()
-ProfileViewer.Size = UDim2.new(1, 0, 0, 260)
-ProfileBox:AddDivider()
-ProfileBox:AddRichLabel('<font color="#FFFFFF"><b>This is a example Ui. Bold White accent colour.</b></font>')
-
--- Right: Interactive Features
-local InteractiveBox = HomeTab:AddRightGroupbox("Interactive Features", "activity")
-
-InteractiveBox:AddSlider("WalkSpeed", {
-	Text = "Walkspeed",
+InteractBox:AddSlider("CornerRadius", {
+	Text = "Corner Radius",
 	Min = 0,
-	Max = 200,
-	Default = 16,
+	Max = 24,
+	Default = 15,
 	Rounding = 0,
 	Callback = function(val)
-		WalkSpeedValue = val
-		if WalkSpeedEnabled then
-			local hum = getHumanoid()
-			if hum then hum.WalkSpeed = val end
+		if Library.ApplyCornerRadius then
+			Library:ApplyCornerRadius(val)
 		end
 	end,
 })
 
-InteractiveBox:AddToggle("WalkSpeedToggle", {
-	Text = "Walkspeed",
-	Default = false,
-	ShowKeybind = true,
-	Keybind = Enum.KeyCode.Unknown,
-	Callback = function(state)
-		WalkSpeedEnabled = state
-		local hum = getHumanoid()
-		if hum then
-			hum.WalkSpeed = state and WalkSpeedValue or 16
-		end
-	end,
+InteractBox:AddInput("CustomNotifText", {
+	Text = "Notification",
+	Default = "Hello from Elysian!",
+	Placeholder = "Type a message…",
 })
 
-InteractiveBox:AddButton({
-	Text = "Unload UI",
+InteractBox:AddButton({
+	Text = "Trigger Notification",
 	Func = function()
-		Library:Unload()
+		local msg = (getgenv().Options.CustomNotifText and getgenv().Options.CustomNotifText.Value) or "Test"
+		Library:Notify({
+			Title = "Elysian",
+			Content = tostring(msg),
+			Duration = 3,
+		})
 	end,
 })
 
--- TAB 2 — Visuals 
-local VisualsTab = Window:AddTab("eye")
+InteractBox:AddDivider()
 
--- Left: Menu
-local MenuBox = VisualsTab:AddLeftGroupbox("Menu", "settings")
-
-MenuBox:AddKeyPicker("MenuBind", {
+InteractBox:AddKeyPicker("MenuBind", {
 	Text = "Toggle UI Keybind",
 	Default = Enum.KeyCode.RightControl,
 	ChangedCallback = function(key)
@@ -110,10 +100,10 @@ MenuBox:AddKeyPicker("MenuBind", {
 	end,
 })
 
-MenuBox:AddSlider("DragSmoothness", {
-	Text = "Drag Smoothness",
+InteractBox:AddSlider("DragSmoothness", {
+	Text = "UI Drag Smoothness",
 	Min = 0,
-	Max = 0.5,
+	Max = 1,
 	Default = 0.12,
 	Rounding = 2,
 	Callback = function(val)
@@ -121,93 +111,55 @@ MenuBox:AddSlider("DragSmoothness", {
 	end,
 })
 
-MenuBox:AddDivider()
+InteractBox:AddButton({
+	Text = "Unload Library",
+	Func = function()
+		Library:Unload()
+	end,
+})
 
-MenuBox:AddToggle("ThirdPerson", {
-	Text = "Third Person View",
+---------------------------------------------------------------------------
+-- TAB 2 — Visual (eye)
+---------------------------------------------------------------------------
+
+local VisualTab = Window:AddTab("eye")
+
+local SpecialBox = VisualTab:AddLeftGroupbox("Special Features", "box")
+
+SpecialBox:AddSlider("WalkSpeed", {
+	Text = "Walkspeed",
+	Min = 16,
+	Max = 200,
+	Default = 16,
+	Rounding = 0,
+	Callback = function(val)
+		WalkSpeedValue = val
+		if WalkSpeedEnabled then
+			applyWalkSpeed()
+		end
+	end,
+})
+
+SpecialBox:AddToggle("WalkSpeedToggle", {
+	Text = "Walkspeed",
 	Default = false,
 	ShowKeybind = true,
-	Keybind = Enum.KeyCode.Unknown,
+	Keybind = Enum.KeyCode.LeftControl,
 	Callback = function(state)
-		ThirdPersonEnabled = state
-		local hum = getHumanoid()
-		if not hum then return end
-		if state then
-			LocalPlayer.CameraMode = Enum.CameraMode.Classic
-			LocalPlayer.CameraMinZoomDistance = 8
-			LocalPlayer.CameraMaxZoomDistance = 32
-			UserInputService.MouseBehavior = Enum.MouseBehavior.Default
-		else
-			LocalPlayer.CameraMinZoomDistance = 0.5
-			LocalPlayer.CameraMaxZoomDistance = 128
-		end
+		WalkSpeedEnabled = state
+		applyWalkSpeed()
 	end,
 })
 
-MenuBox:AddSlider("FOV", {
-	Text = "Field of View",
-	Min = 40,
-	Max = 120,
-	Default = 70,
-	Rounding = 0,
-	Callback = function(val)
-		FOVValue = val
-		local cam = workspace.CurrentCamera
-		if cam then cam.FieldOfView = val end
-	end,
-})
+SpecialBox:AddDivider()
 
--- Right: General
-local GeneralBox = VisualsTab:AddRightGroupbox("General", "box")
-
-GeneralBox:AddSlider("CornerRadius", {
-	Text = "Corner Radius",
-	Min = 0,
-	Max = 24,
-	Default = 15,
-	Rounding = 0,
-	Callback = function(val)
-		Library.CornerRadius = val
-		for _, corner in ipairs(Library.WindowCorners or {}) do
-			if corner and corner.Parent then
-				corner.CornerRadius = UDim.new(0, val)
-			end
-		end
-	end,
-})
-
-GeneralBox:AddToggle("EnableNotifications", {
-	Text = "Enable Notifications",
-	Default = true,
-	ShowKeybind = true,
-	Keybind = Enum.KeyCode.Unknown,
-	Callback = function(state)
-		getgenv().EnableLogs = state
-	end,
-})
-
-GeneralBox:AddButton({
-	Text = "Trigger Notification",
-	Func = function()
-		if getgenv().EnableLogs ~= false then
-			Library:Notify({
-				Title = "Elysian",
-				Content = "You pressed the example button!",
-				Duration = 3,
-			})
-		end
-	end,
-})
-
-GeneralBox:AddDivider()
-
-GeneralBox:AddDropdown("FontFace", {
+SpecialBox:AddDropdown("FontFace", {
 	Text = "Font Face",
-	Values = { "Gotham", "GothamBold", "SourceSans", "SourceSansBold", "Cartoon", "Code", "Arcade", "Legacy" },
+	Values = { "Gotham", "GothamBold", "SourceSans", "SourceSansBold", "Nunito", "Arial", "Code", "Highway" },
 	Default = "Gotham",
-	Callback = function(val)
-		if Enum.Font[val] then
-			Library.Theme.Font = Enum.Font[val]
+	Callback = function(name)
+		if Enum.Font[name] then
+			Library.Theme.Font = Enum.Font[name]
 			for _, t in ipairs(Library.TextObjects or {}) do
 				if t and t.Parent then
 					pcall(function() t.Font = Library.Theme.Font end)
@@ -217,12 +169,17 @@ GeneralBox:AddDropdown("FontFace", {
 	end,
 })
 
-GeneralBox:AddColorPicker("AccentColor", {
+local ColoursBox = VisualTab:AddRightGroupbox("Colours", "box")
+
+ColoursBox:AddColorPicker("AccentColour", {
 	Title = "Accent Colour",
 	Default = Library.Theme.Accent,
 	Callback = function(c)
 		Library.Theme.Accent = c
 		for _, img in ipairs(Library.IconImages or {}) do
+			if img and img.Parent then img.ImageColor3 = c end
+		end
+		for _, img in ipairs(Library.TabIcons or {}) do
 			if img and img.Parent then img.ImageColor3 = c end
 		end
 		for _, d in ipairs(Library.DividerFrames or {}) do
@@ -231,7 +188,7 @@ GeneralBox:AddColorPicker("AccentColor", {
 	end,
 })
 
-GeneralBox:AddColorPicker("BackgroundColor", {
+ColoursBox:AddColorPicker("BackgroundColour", {
 	Title = "Background Colour",
 	Default = Library.Theme.Main,
 	Callback = function(c)
@@ -243,7 +200,32 @@ GeneralBox:AddColorPicker("BackgroundColor", {
 	end,
 })
 
-GeneralBox:AddColorPicker("FontColor", {
+ColoursBox:AddColorPicker("MainColour", {
+	Title = "Main Colour / Cards",
+	Default = Library.Theme.Card,
+	Callback = function(c)
+		Library.Theme.Card = c
+		for _, f in ipairs(Library.GroupboxBackgrounds or {}) do
+			if f and f.Parent then f.BackgroundColor3 = c end
+		end
+		for _, f in ipairs(Library.ElementBackgrounds or {}) do
+			if f and f.Parent then f.BackgroundColor3 = c end
+		end
+	end,
+})
+
+ColoursBox:AddColorPicker("OutlineColour", {
+	Title = "Outline Colour",
+	Default = Library.Theme.Border,
+	Callback = function(c)
+		Library.Theme.Border = c
+		for _, s in ipairs(Library.OutlineStrokes or {}) do
+			if s and s.Parent then s.Color = c end
+		end
+	end,
+})
+
+ColoursBox:AddColorPicker("FontColour", {
 	Title = "Font Colour",
 	Default = Library.Theme.Text,
 	Callback = function(c)
@@ -251,30 +233,34 @@ GeneralBox:AddColorPicker("FontColor", {
 		for _, t in ipairs(Library.TextObjects or {}) do
 			if t and t.Parent then t.TextColor3 = c end
 		end
-		for _, img in ipairs(Library.TabIcons or {}) do
-			if img and img.Parent then img.ImageColor3 = c end
-		end
 	end,
 })
 
--- TAB 3 — Settings 
+---------------------------------------------------------------------------
+-- TAB 3 — Settings
+---------------------------------------------------------------------------
+
 local SettingsTab = Window:AddTab("settings")
 
-local ConfigBox = SettingsTab:AddLeftGroupbox("Configuration", "settings")
+local ConfigBox = SettingsTab:AddLeftGroupbox("Configuration", "box")
 
-local ConfigNameInput = ConfigBox:AddInput("ConfigName", {
+ConfigBox:AddInput("ConfigName", {
 	Text = "Config Name",
-	Default = "",
-	Placeholder = "Enter config name...",
+	Default = "default",
+	Placeholder = "myconfig",
 })
+
+local ConfigDropdown
+local AutoloadLabel
+local refreshConfigList
 
 ConfigBox:AddButton({
 	Text = "Create Config",
 	Func = function()
-		local name = (getgenv().Options.ConfigName and getgenv().Options.ConfigName.Value) or ""
-		name = tostring(name):gsub("^%s+", ""):gsub("%s+$", "")
+		local name = (getgenv().Options.ConfigName and getgenv().Options.ConfigName.Value) or "default"
+		name = tostring(name):gsub("[^%w%-%_]", "")
 		if name == "" then
-			Library:Notify({ Title = "Config", Content = "Enter a config name first.", Duration = 2 })
+			Library:Notify("Invalid config name", 2)
 			return
 		end
 		Library:SaveConfig(name)
@@ -283,8 +269,15 @@ ConfigBox:AddButton({
 })
 
 ConfigBox:AddDivider()
+ConfigBox:AddLabel("Configs List")
 
-local function getConfigList()
+ConfigDropdown = ConfigBox:AddDropdown("ConfigList", {
+	Text = "Select Config",
+	Values = {},
+	Default = nil,
+})
+
+local function listConfigs()
 	local list = {}
 	if isfolder and listfiles and isfolder(Library.ConfigsFolder) then
 		for _, path in ipairs(listfiles(Library.ConfigsFolder)) do
@@ -296,25 +289,22 @@ local function getConfigList()
 	return list
 end
 
-local ConfigDropdown = ConfigBox:AddDropdown("ConfigsList", {
-	Text = "Configs List",
-	Values = getConfigList(),
-	Default = nil,
-})
-
-function refreshConfigList()
-	local list = getConfigList()
-	if ConfigDropdown and ConfigDropdown.SetValues then
+refreshConfigList = function()
+	local list = listConfigs()
+	if ConfigDropdown.SetValues then
 		ConfigDropdown:SetValues(list)
+	end
+	if #list > 0 and ConfigDropdown.SetValue and (ConfigDropdown.Value == nil or ConfigDropdown.Value == "") then
+		ConfigDropdown:SetValue(list[1])
 	end
 end
 
 ConfigBox:AddButton({
 	Text = "Load Config",
 	Func = function()
-		local name = getgenv().Options.ConfigsList and getgenv().Options.ConfigsList.Value
+		local name = ConfigDropdown.Value
 		if not name or name == "" then
-			Library:Notify({ Title = "Config", Content = "Select a config first.", Duration = 2 })
+			Library:Notify("Select a config first", 2)
 			return
 		end
 		Library:LoadConfig(name)
@@ -324,9 +314,9 @@ ConfigBox:AddButton({
 ConfigBox:AddButton({
 	Text = "Overwrite Config",
 	Func = function()
-		local name = getgenv().Options.ConfigsList and getgenv().Options.ConfigsList.Value
+		local name = ConfigDropdown.Value
 		if not name or name == "" then
-			Library:Notify({ Title = "Config", Content = "Select a config first.", Duration = 2 })
+			Library:Notify("Select a config first", 2)
 			return
 		end
 		Library:SaveConfig(name)
@@ -336,18 +326,18 @@ ConfigBox:AddButton({
 ConfigBox:AddButton({
 	Text = "Delete Config",
 	Func = function()
-		local name = getgenv().Options.ConfigsList and getgenv().Options.ConfigsList.Value
+		local name = ConfigDropdown.Value
 		if not name or name == "" then
-			Library:Notify({ Title = "Config", Content = "Select a config first.", Duration = 2 })
+			Library:Notify("Select a config first", 2)
 			return
 		end
 		local path = Library.ConfigsFolder .. "/" .. name .. ".json"
 		if isfile and isfile(path) and delfile then
 			delfile(path)
-			Library:Notify({ Title = "Config", Content = "Deleted: " .. name, Duration = 2 })
+			Library:Notify("Deleted: " .. name, 2)
 			refreshConfigList()
 		else
-			Library:Notify({ Title = "Config", Content = "Could not delete config.", Duration = 2 })
+			Library:Notify("Could not delete config", 2)
 		end
 	end,
 })
@@ -356,28 +346,31 @@ ConfigBox:AddButton({
 	Text = "Refresh List",
 	Func = function()
 		refreshConfigList()
-		Library:Notify({ Title = "Config", Content = "Config list refreshed.", Duration = 1.5 })
+		Library:Notify("Config list refreshed", 1.5)
 	end,
 })
 
 ConfigBox:AddButton({
 	Text = "Set As Autoload",
 	Func = function()
-		local name = getgenv().Options.ConfigsList and getgenv().Options.ConfigsList.Value
+		local name = ConfigDropdown.Value
 		if not name or name == "" then
-			Library:Notify({ Title = "Config", Content = "Select a config first.", Duration = 2 })
+			Library:Notify("Select a config first", 2)
 			return
 		end
 		Library.AutoloadConfig = name
 		if writefile then
 			pcall(function()
+				if isfolder and not isfolder(Library.ConfigsFolder) then
+					makefolder(Library.ConfigsFolder)
+				end
 				writefile(Library.ConfigsFolder .. "/_autoload.txt", name)
 			end)
 		end
-		if AutoloadLabel then
+		if AutoloadLabel and AutoloadLabel.SetText then
 			AutoloadLabel:SetText("Current Auto Load: " .. name)
 		end
-		Library:Notify({ Title = "Config", Content = "Autoload set: " .. name, Duration = 2 })
+		Library:Notify("Autoload set: " .. name, 2)
 	end,
 })
 
@@ -388,48 +381,39 @@ ConfigBox:AddButton({
 		if isfile and delfile and isfile(Library.ConfigsFolder .. "/_autoload.txt") then
 			pcall(function() delfile(Library.ConfigsFolder .. "/_autoload.txt") end)
 		end
-		if AutoloadLabel then
+		if AutoloadLabel and AutoloadLabel.SetText then
 			AutoloadLabel:SetText("Current Auto Load: None")
 		end
-		Library:Notify({ Title = "Config", Content = "Autoload reset.", Duration = 2 })
+		Library:Notify("Autoload cleared", 2)
 	end,
 })
 
-local AutoloadLabel = ConfigBox:AddLabel("Current Auto Load: None")
-
--- Load saved autoload name if present
-if isfile and readfile and isfile(Library.ConfigsFolder .. "/_autoload.txt") then
-	local ok, name = pcall(readfile, Library.ConfigsFolder .. "/_autoload.txt")
-	if ok and type(name) == "string" and name ~= "" then
-		Library.AutoloadConfig = name
-		AutoloadLabel:SetText("Current Auto Load: " .. name)
-	end
-end
+AutoloadLabel = ConfigBox:AddLabel("Current Auto Load: None")
 
 ConfigBox:AddDivider()
+ConfigBox:AddLabel("Config JSON")
 
 ConfigBox:AddInput("ConfigJSON", {
-	Text = "Config JSON",
+	Text = "JSON",
 	Default = "",
-	Placeholder = "Paste JSON here...",
+	Placeholder = "Paste config JSON here…",
 })
 
 ConfigBox:AddButton({
 	Text = "Import JSON",
 	Func = function()
-		local raw = getgenv().Options.ConfigJSON and getgenv().Options.ConfigJSON.Value
-		if not raw or tostring(raw) == "" then
-			Library:Notify({ Title = "Config", Content = "Paste JSON first.", Duration = 2 })
+		local raw = (getgenv().Options.ConfigJSON and getgenv().Options.ConfigJSON.Value) or ""
+		if raw == "" then
+			Library:Notify("JSON is empty", 2)
 			return
 		end
 		local ok, data = pcall(function()
-			return HttpService:JSONDecode(tostring(raw))
+			return HttpService:JSONDecode(raw)
 		end)
 		if not ok or type(data) ~= "table" then
-			Library:Notify({ Title = "Config", Content = "Invalid JSON.", Duration = 2 })
+			Library:Notify("Invalid JSON", 2)
 			return
 		end
-		-- Apply like LoadConfig
 		for flag, val in pairs(data.Options or {}) do
 			local opt = getgenv().Options[flag]
 			if opt and opt.SetValue then
@@ -449,7 +433,7 @@ ConfigBox:AddButton({
 				tog:SetValue(val)
 			end
 		end
-		Library:Notify({ Title = "Config", Content = "JSON imported.", Duration = 2 })
+		Library:Notify("JSON imported", 2)
 	end,
 })
 
@@ -470,25 +454,35 @@ ConfigBox:AddButton({
 				data.Options[flag] = val
 			end
 		end
-		local json = HttpService:JSONEncode(data)
+		local encoded = HttpService:JSONEncode(data)
+		if getgenv().Options.ConfigJSON and getgenv().Options.ConfigJSON.SetValue then
+			getgenv().Options.ConfigJSON:SetValue(encoded)
+		end
 		if setclipboard then
-			setclipboard(json)
-			Library:Notify({ Title = "Config", Content = "JSON copied to clipboard.", Duration = 2 })
+			pcall(setclipboard, encoded)
+			Library:Notify("Exported & copied to clipboard", 2)
 		else
-			if getgenv().Options.ConfigJSON and getgenv().Options.ConfigJSON.SetValue then
-				getgenv().Options.ConfigJSON:SetValue(json)
-			end
-			Library:Notify({ Title = "Config", Content = "JSON written to input (clipboard unavailable).", Duration = 2 })
+			Library:Notify("Exported to JSON box", 2)
 		end
 	end,
 })
 
--- Autoload on start
-if Library.AutoloadConfig and Library.AutoloadConfig ~= "" then
-	task.defer(function()
-		Library:LoadConfig(Library.AutoloadConfig)
-	end)
-end
+SettingsTab:AddRightGroupbox("Info", "box"):AddLabel("Configs save to the ElysianConfigs folder.")
+
+task.defer(function()
+	refreshConfigList()
+	local autoloadPath = Library.ConfigsFolder .. "/_autoload.txt"
+	if isfile and readfile and isfile(autoloadPath) then
+		local name = readfile(autoloadPath)
+		if type(name) == "string" and name ~= "" then
+			Library.AutoloadConfig = name
+			if AutoloadLabel and AutoloadLabel.SetText then
+				AutoloadLabel:SetText("Current Auto Load: " .. name)
+			end
+			Library:LoadConfig(name)
+		end
+	end
+end)
 
 Library:Notify({
 	Title = "Elysian",
