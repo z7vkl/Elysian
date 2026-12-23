@@ -193,7 +193,7 @@ end
 
 local function TrackGroupboxBg(frame)
 	table.insert(Library.GroupboxBackgrounds, frame)
-	frame.BackgroundColor3 = Library.Theme.Card
+	frame.BackgroundColor3 = Library.Theme.Main:Lerp(Color3.new(0, 0, 0), 0.35)
 	return frame
 end
 
@@ -249,8 +249,9 @@ local function ApplyGlassBackground()
 end
 
 local function ApplyGroupboxBackground()
+	local groupboxDark = Library.Theme.Main:Lerp(Color3.new(0, 0, 0), 0.35)
 	for _, f in ipairs(Library.GroupboxBackgrounds) do
-		if f and f.Parent then f.BackgroundColor3 = Library.Theme.Card end
+		if f and f.Parent then f.BackgroundColor3 = groupboxDark end
 	end
 	for _, f in ipairs(Library.ElementBackgrounds or {}) do
 		if f and f.Parent then f.BackgroundColor3 = Library.Theme.Card end
@@ -468,54 +469,13 @@ function Library:CreateWindow(Config)
 	Library.WindowCorners = Library.WindowCorners or {}
 
 	
-	local TitleOverlay = Create("Frame", {
-		Name = "TitleOverlay",
-		Size = UDim2.fromOffset(142, 42),
-		Position = UDim2.new(0, 0, 0.5, -21),
-		BackgroundColor3 = Library.Theme.Element,
-		BackgroundTransparency = 0.28,
-		BorderSizePixel = 0,
-		ZIndex = 5,
-		Parent = TopBar,
-	})
-	local TitleOverlayCorner = Corner(TitleOverlay, 10, "window")
-	DualStroke(TitleOverlay, 0.4, 0.65)
-	TrackElementBg(TitleOverlay)
-
-	local TitleIcon = Create("ImageLabel", {
-		Size = UDim2.fromOffset(22, 22),
-		Position = UDim2.new(0, 12, 0.5, -11),
-		BackgroundTransparency = 1,
-		Image = Lucide("snowflake"),
-		ZIndex = 6,
-		Parent = TitleOverlay,
-	})
-	TrackIcon(TitleIcon)
-	local TitleLabel = Create("TextLabel", {
-		Size = UDim2.new(1, -42, 1, 0),
-		Position = UDim2.fromOffset(38, 0),
-		BackgroundTransparency = 1,
-		Text = TitleText,
-		TextSize = 16,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextYAlignment = Enum.TextYAlignment.Center,
-		ZIndex = 6,
-		Parent = TitleOverlay,
-	})
-	TrackText(TitleLabel)
-	TitleLabel.Font = Enum.Font.GothamBold
-
-	local SepLeft = Create("TextLabel", {
-		Size = UDim2.fromOffset(8, 28), Position = UDim2.new(0, 150, 0.5, -14),
-		BackgroundTransparency = 1, Text = "|", TextSize = 14, Parent = TopBar,
-	})
-	TrackText(SepLeft) SepLeft.Font = Enum.Font.GothamBold
+	-- TitleOverlay + SepLeft removed (was overlapping the tabs above groupboxes)
 
 	
 	local TabButtonsHolder = Create("ScrollingFrame", {
 		Name = "TabButtonsHolder",
-		Size = UDim2.new(1, -280, 0, 42),
-		Position = UDim2.new(0, 168, 0.5, -21),
+		Size = UDim2.new(1, -124, 0, 42),
+		Position = UDim2.new(0, 12, 0.5, -21),
 		BackgroundTransparency = 1,
 		ScrollBarThickness = 0, 
 		CanvasSize = UDim2.new(0, 0, 0, 0),
@@ -2430,7 +2390,7 @@ function Library:CreateWindow(Config)
 			ZIndex = 2,
 		})
 		local BoxCorner = Corner(Box, 12, "window")
-		DualStroke(Box, 0.5, 0.72)
+		DualStroke(Box, 0.75, 0.88)
 		TrackGroupboxBg(Box)
 
 		local Header = Create("Frame", {
