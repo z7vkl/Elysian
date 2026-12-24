@@ -81,6 +81,7 @@ local Library = {
 	Connections = {},
 	IconImages = {},
 	OutlineStrokes = {},
+	BorderLines = {},
 	ShadowStrokes = {},
 	GlassBackgrounds = {},
 	GroupboxBackgrounds = {},
@@ -138,11 +139,6 @@ function Library:ApplyCornerRadius(radius)
 	radius = math.clamp(tonumber(radius) or 8, 0, 25)
 	self.CornerRadius = radius
 	for _, corner in ipairs(self.WindowCorners or {}) do
-		if corner and corner.Parent then
-			corner.CornerRadius = UDim.new(0, radius)
-		end
-	end
-	for _, corner in ipairs(self.GroupboxHeaderCorners or {}) do
 		if corner and corner.Parent then
 			corner.CornerRadius = UDim.new(0, radius)
 		end
@@ -237,12 +233,13 @@ end
 
 local function ApplyOutline()
 	for _, s in ipairs(Library.OutlineStrokes) do
-		if s and s.Parent then
-			if s:IsA("UIStroke") then
-				s.Color = Library.Theme.Border
-			elseif s:IsA("Frame") or s:IsA("GuiObject") then
-				s.BackgroundColor3 = Library.Theme.Border
-			end
+		if s and s.Parent and s:IsA("UIStroke") then
+			s.Color = Library.Theme.Border
+		end
+	end
+	for _, f in ipairs(Library.BorderLines or {}) do
+		if f and f.Parent then
+			f.BackgroundColor3 = Library.Theme.Border
 		end
 	end
 end
@@ -807,7 +804,6 @@ function Library:CreateWindow(Config)
 		Parent = NotifyViewerFrame,
 	})
 
-	local notifyR = Library.CornerRadius or 15
 	local NotifyHeader = Create("Frame", {
 		Size = UDim2.new(1, 0, 0, 32),
 		BackgroundColor3 = Library.Theme.Element,
@@ -816,23 +812,7 @@ function Library:CreateWindow(Config)
 		ZIndex = 12,
 		Parent = NotifyBox,
 	})
-	local NotifyHeaderCorner = Create("UICorner", {
-		CornerRadius = UDim.new(0, notifyR),
-		Parent = NotifyHeader,
-	})
-	Library.GroupboxHeaderCorners = Library.GroupboxHeaderCorners or {}
-	table.insert(Library.GroupboxHeaderCorners, NotifyHeaderCorner)
-	local NotifyHeaderSquare = Create("Frame", {
-		Size = UDim2.new(1, 0, 0, 16),
-		Position = UDim2.new(0, 0, 1, -16),
-		BackgroundColor3 = Library.Theme.Element,
-		BackgroundTransparency = 0.12,
-		BorderSizePixel = 0,
-		ZIndex = 12,
-		Parent = NotifyHeader,
-	})
 	TrackGroupboxHeader(NotifyHeader)
-	TrackGroupboxHeader(NotifyHeaderSquare)
 	local NotifyHeaderLine = Create("Frame", {
 		Size = UDim2.new(1, 0, 0, 1),
 		Position = UDim2.new(0, 0, 1, -1),
@@ -842,7 +822,7 @@ function Library:CreateWindow(Config)
 		ZIndex = 13,
 		Parent = NotifyHeader,
 	})
-	table.insert(Library.OutlineStrokes, NotifyHeaderLine)
+	table.insert(Library.BorderLines, NotifyHeaderLine)
 	local NotifyTitleIcon = Create("ImageLabel", {
 		Size = UDim2.fromOffset(16, 16),
 		Position = UDim2.fromOffset(12, 8),
@@ -2479,7 +2459,7 @@ function Library:CreateWindow(Config)
 			Parent = Column,
 			ZIndex = 2,
 		})
-		local BoxCorner = Corner(Box, currentRadius, "window")
+		Corner(Box, currentRadius, "window")
 		DualStroke(Box, 0.5, 0.72)
 		TrackGroupboxBg(Box)
 
@@ -2493,24 +2473,7 @@ function Library:CreateWindow(Config)
 			Parent = Box,
 			ZIndex = 3,
 		})
-		local HeaderCorner = Create("UICorner", {
-			CornerRadius = UDim.new(0, currentRadius),
-			Parent = Header,
-		})
-		Library.GroupboxHeaderCorners = Library.GroupboxHeaderCorners or {}
-		table.insert(Library.GroupboxHeaderCorners, HeaderCorner)
-		local HeaderSquare = Create("Frame", {
-			Name = "HeaderSquareBottom",
-			Size = UDim2.new(1, 0, 0, 16),
-			Position = UDim2.new(0, 0, 1, -16),
-			BackgroundColor3 = Library.Theme.Element,
-			BackgroundTransparency = 0.12,
-			BorderSizePixel = 0,
-			ZIndex = 3,
-			Parent = Header,
-		})
 		TrackGroupboxHeader(Header)
-		TrackGroupboxHeader(HeaderSquare)
 		local HeaderBottomLine = Create("Frame", {
 			Size = UDim2.new(1, 0, 0, 1),
 			Position = UDim2.new(0, 0, 1, -1),
@@ -2520,7 +2483,7 @@ function Library:CreateWindow(Config)
 			ZIndex = 4,
 			Parent = Header,
 		})
-		table.insert(Library.OutlineStrokes, HeaderBottomLine)
+		table.insert(Library.BorderLines, HeaderBottomLine)
 
 		local titleIconImg = Lucide(IconName or "box")
 		local TitleIcon = Create("ImageLabel", {
