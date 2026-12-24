@@ -135,7 +135,7 @@ local function Corner(parent, radius, trackAs)
 end
 
 function Library:ApplyCornerRadius(radius)
-	radius = math.clamp(tonumber(radius) or 8, 0, 24)
+	radius = math.clamp(tonumber(radius) or 8, 0, 25)
 	self.CornerRadius = radius
 	for _, corner in ipairs(self.WindowCorners or {}) do
 		if corner and corner.Parent then
@@ -461,7 +461,7 @@ function Library:CreateWindow(Config)
 
 	
 	local TopBar = Create("Frame", {
-		Name = "TopBar", Size = UDim2.new(1, 0, 0, 54),
+		Name = "TopBar", Size = UDim2.new(1, 0, 0, 56),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0, Parent = MasterContainer,
 	})
@@ -478,7 +478,7 @@ function Library:CreateWindow(Config)
 		ZIndex = 5,
 		Parent = TopBar,
 	})
-	local TitleOverlayCorner = Corner(TitleOverlay, 10, "window")
+	local TitleOverlayCorner = Corner(TitleOverlay, 10, "element")
 	DualStroke(TitleOverlay, 0.4, 0.65)
 	TrackElementBg(TitleOverlay)
 
@@ -506,34 +506,34 @@ function Library:CreateWindow(Config)
 	TitleLabel.Font = Enum.Font.GothamBold
 
 	local SepLeft = Create("TextLabel", {
-		Size = UDim2.fromOffset(8, 28), Position = UDim2.new(0, 150, 0.5, -14),
+		Size = UDim2.fromOffset(8, 28), Position = UDim2.new(0, 148, 0.5, -14),
 		BackgroundTransparency = 1, Text = "|", TextSize = 14, Parent = TopBar,
 	})
 	TrackText(SepLeft) SepLeft.Font = Enum.Font.GothamBold
 
-	
 	local TabButtonsHolder = Create("ScrollingFrame", {
 		Name = "TabButtonsHolder",
-		Size = UDim2.new(1, -280, 0, 42),
-		Position = UDim2.new(0, 168, 0.5, -21),
+		Size = UDim2.new(1, -290, 0, 48),
+		Position = UDim2.new(0, 156, 0.5, -24),
 		BackgroundTransparency = 1,
-		ScrollBarThickness = 0, 
+		ScrollBarThickness = 0,
 		CanvasSize = UDim2.new(0, 0, 0, 0),
 		AutomaticCanvasSize = Enum.AutomaticSize.X,
 		ScrollingDirection = Enum.ScrollingDirection.X,
 		BorderSizePixel = 0,
+		ClipsDescendants = false,
 		Parent = TopBar,
 	})
 	local TabListLayout = Create("UIListLayout", {
 		FillDirection = Enum.FillDirection.Horizontal,
-		Padding = UDim.new(0, 12), 
+		Padding = UDim.new(0, 10),
 		VerticalAlignment = Enum.VerticalAlignment.Center,
 		HorizontalAlignment = Enum.HorizontalAlignment.Left,
 		Parent = TabButtonsHolder,
 	})
 	Create("UIPadding", {
-		PaddingLeft = UDim.new(0, 6),
-		PaddingRight = UDim.new(0, 6),
+		PaddingLeft = UDim.new(0, 4),
+		PaddingRight = UDim.new(0, 4),
 		Parent = TabButtonsHolder,
 	})
 
@@ -586,7 +586,7 @@ function Library:CreateWindow(Config)
 
 	
 	local SepRight = Create("TextLabel", {
-		Size = UDim2.fromOffset(8, 28), Position = UDim2.new(1, -100, 0.5, -14),
+		Size = UDim2.fromOffset(8, 28), Position = UDim2.new(1, -112, 0.5, -14),
 		BackgroundTransparency = 1, Text = "|", TextSize = 14, Parent = TopBar,
 	})
 	TrackText(SepRight) SepRight.Font = Enum.Font.GothamBold
@@ -604,7 +604,7 @@ function Library:CreateWindow(Config)
 			AutoButtonColor = false,
 			Parent = parent,
 		})
-		local btnCorner = Corner(btn, 10, "window")
+		local btnCorner = Corner(btn, 10, "element")
 		DualStroke(btn, 0.4, 0.65)
 		TrackElementBg(btn)
 		return btn
@@ -732,10 +732,10 @@ function Library:CreateWindow(Config)
 	end)
 
 	
-	TabButtonsHolder.Size = UDim2.new(1, -280, 0, 42)
+	TabButtonsHolder.Size = UDim2.new(1, -290, 0, 48)
 
 	local BodyFrame = Create("Frame", {
-		Name = "BodyFrame", Size = UDim2.new(1, 0, 1, -60), Position = UDim2.fromOffset(0, 60),
+		Name = "BodyFrame", Size = UDim2.new(1, 0, 1, -62), Position = UDim2.fromOffset(0, 62),
 		BackgroundColor3 = Library.Theme.Main, BackgroundTransparency = 0.45,
 		BorderSizePixel = 0, ClipsDescendants = true, Parent = MasterContainer,
 	})
@@ -790,14 +790,19 @@ function Library:CreateWindow(Config)
 	})
 
 	local NotifyHeader = Create("Frame", {
-		Size = UDim2.new(1, 0, 0, 28),
-		BackgroundTransparency = 1,
+		Size = UDim2.new(1, 0, 0, 32),
+		BackgroundColor3 = Library.Theme.Element,
+		BackgroundTransparency = 0.18,
+		BorderSizePixel = 0,
 		ZIndex = 12,
 		Parent = NotifyBox,
 	})
+	Stroke(NotifyHeader, 0.55)
+	Library.ElementBackgrounds = Library.ElementBackgrounds or {}
+	table.insert(Library.ElementBackgrounds, NotifyHeader)
 	local NotifyTitleIcon = Create("ImageLabel", {
 		Size = UDim2.fromOffset(16, 16),
-		Position = UDim2.fromOffset(12, 6),
+		Position = UDim2.fromOffset(12, 8),
 		BackgroundTransparency = 1,
 		Image = Lucide("bell"),
 		ZIndex = 13,
@@ -818,8 +823,8 @@ function Library:CreateWindow(Config)
 	NotifyTitle.Font = Enum.Font.GothamBold
 
 	local NotifyScroll = Create("ScrollingFrame", {
-		Size = UDim2.new(1, -16, 1, -40),
-		Position = UDim2.fromOffset(8, 32),
+		Size = UDim2.new(1, -16, 1, -44),
+		Position = UDim2.fromOffset(8, 36),
 		BackgroundTransparency = 1,
 		ScrollBarThickness = 3,
 		ScrollBarImageColor3 = Library.Theme.Accent,
@@ -851,7 +856,7 @@ function Library:CreateWindow(Config)
 		Parent = NotifyViewerFrame,
 	})
 	local SearchBox = Create("TextBox", {
-		Size = UDim2.new(1, -96, 1, 0),
+		Size = UDim2.new(1, -108, 1, 0),
 		Position = UDim2.fromOffset(0, 0),
 		BackgroundColor3 = Library.Theme.Main,
 		BackgroundTransparency = 0.55,
@@ -864,7 +869,7 @@ function Library:CreateWindow(Config)
 		ZIndex = 13,
 		Parent = SearchRow,
 	})
-	Corner(SearchBox, 0, "element")
+	Corner(SearchBox, 6, "element")
 	Stroke(SearchBox, 0.45)
 	TrackText(SearchBox)
 	table.insert(Library.GlassBackgrounds, SearchBox)
@@ -886,7 +891,7 @@ function Library:CreateWindow(Config)
 		ZIndex = 13,
 		Parent = SearchRow,
 	})
-	Corner(ClearAllBtn, 0, "element")
+	Corner(ClearAllBtn, 6, "element")
 	Stroke(ClearAllBtn, 0.45)
 	TrackText(ClearAllBtn)
 	table.insert(Library.GlassBackgrounds, ClearAllBtn)
@@ -906,14 +911,15 @@ function Library:CreateWindow(Config)
 				local row = Create("Frame", {
 					Size = UDim2.new(1, -4, 0, 0),
 					AutomaticSize = Enum.AutomaticSize.Y,
-					BackgroundColor3 = Library.Theme.Element,
-					BackgroundTransparency = 0.35,
+					BackgroundColor3 = Library.Theme.Main,
+					BackgroundTransparency = 0.55,
 					LayoutOrder = (#list - i + 1),
 					ZIndex = 13,
 					Parent = NotifyScroll,
 				})
 				Corner(row, 8)
-				Stroke(row, 0.7)
+				Stroke(row, 0.55)
+				table.insert(Library.GlassBackgrounds, row)
 				Create("UIPadding", {
 					PaddingTop = UDim.new(0, 8),
 					PaddingBottom = UDim.new(0, 8),
@@ -2437,12 +2443,13 @@ function Library:CreateWindow(Config)
 			Name = "GroupboxHeader",
 			Size = UDim2.new(1, 0, 0, 32),
 			BackgroundColor3 = Library.Theme.Element,
-			BackgroundTransparency = 0.15,
+			BackgroundTransparency = 0.18,
 			BorderSizePixel = 0,
 			LayoutOrder = 0,
 			Parent = Box,
 			ZIndex = 3,
 		})
+		Stroke(Header, 0.55)
 		Library.ElementBackgrounds = Library.ElementBackgrounds or {}
 		table.insert(Library.ElementBackgrounds, Header)
 		Library.GroupboxHeaders = Library.GroupboxHeaders or {}
@@ -2747,7 +2754,7 @@ function Library:CreateWindow(Config)
 			AutoButtonColor = false,
 			Parent = TabButtonsHolder,
 		})
-		local tabCorner = Corner(TabBtn, 10, "window")
+		local tabCorner = Corner(TabBtn, 10, "element")
 		DualStroke(TabBtn, 0.4, 0.65)
 		TrackElementBg(TabBtn)
 		
