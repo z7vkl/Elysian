@@ -123,12 +123,21 @@ end
 
 Library.ElementCorners = Library.ElementCorners or {}
 Library.WindowCorners = Library.WindowCorners or {}
+Library.IconCorners = Library.IconCorners or {}
+
+-- 0 = square, 25 = fully round (scale 0.5)
+local function IconRadius(radius)
+	return UDim.new(math.clamp(radius, 0, 25) / 50, 0)
+end
 
 local function Corner(parent, radius, trackAs)
 	local c = Create("UICorner", { CornerRadius = UDim.new(0, radius or 8), Parent = parent })
 	
 	if trackAs == "window" then
 		table.insert(Library.WindowCorners, c)
+	elseif trackAs == "icon" then
+		c.CornerRadius = IconRadius(Library.CornerRadius or 15)
+		table.insert(Library.IconCorners, c)
 	elseif trackAs == "element" then
 		table.insert(Library.ElementCorners, c)
 	end
@@ -141,6 +150,11 @@ function Library:ApplyCornerRadius(radius)
 	for _, corner in ipairs(self.WindowCorners or {}) do
 		if corner and corner.Parent then
 			corner.CornerRadius = UDim.new(0, radius)
+		end
+	end
+	for _, corner in ipairs(self.IconCorners or {}) do
+		if corner and corner.Parent then
+			corner.CornerRadius = IconRadius(radius)
 		end
 	end
 	local elemR = math.max(0, math.floor(radius * 0.55 + 0.5))
@@ -496,7 +510,7 @@ function Library:CreateWindow(Config)
 		ZIndex = 5,
 		Parent = TopBar,
 	})
-	local TitleOverlayCorner = Corner(TitleOverlay, 10, "element")
+	local TitleOverlayCorner = Corner(TitleOverlay, 10, "icon")
 	DualStroke(TitleOverlay, 0.4, 0.65)
 	TrackElementBg(TitleOverlay)
 
@@ -622,7 +636,7 @@ function Library:CreateWindow(Config)
 			AutoButtonColor = false,
 			Parent = parent,
 		})
-		local btnCorner = Corner(btn, 10, "element")
+		local btnCorner = Corner(btn, 10, "icon")
 		DualStroke(btn, 0.4, 0.65)
 		TrackElementBg(btn)
 		return btn
@@ -807,7 +821,7 @@ function Library:CreateWindow(Config)
 	local NotifyHeader = Create("Frame", {
 		Size = UDim2.new(1, 0, 0, 32),
 		BackgroundColor3 = Library.Theme.Element,
-		BackgroundTransparency = 0.12,
+		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		ZIndex = 12,
 		Parent = NotifyBox,
@@ -2467,7 +2481,7 @@ function Library:CreateWindow(Config)
 			Name = "GroupboxHeader",
 			Size = UDim2.new(1, 0, 0, 32),
 			BackgroundColor3 = Library.Theme.Element,
-			BackgroundTransparency = 0.12,
+			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
 			LayoutOrder = 0,
 			Parent = Box,
@@ -2784,7 +2798,7 @@ function Library:CreateWindow(Config)
 			AutoButtonColor = false,
 			Parent = TabButtonsHolder,
 		})
-		local tabCorner = Corner(TabBtn, 10, "element")
+		local tabCorner = Corner(TabBtn, 10, "icon")
 		DualStroke(TabBtn, 0.4, 0.65)
 		TrackElementBg(TabBtn)
 		
