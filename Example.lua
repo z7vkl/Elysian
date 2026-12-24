@@ -1,6 +1,4 @@
--- Example
-
-local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/z7vkl/Elysian/refs/heads/main/Source.lua"))()
+local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/z7vkl/Elysian/refs/heads/main/Libsource.lua"))()
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -62,7 +60,7 @@ local InteractBox = GeneralTab:AddRightGroupbox("Interactive Elements", "setting
 InteractBox:AddSlider("CornerRadius", {
 	Text = "Corner Radius",
 	Min = 0,
-	Max = 24,
+	Max = 25,
 	Default = 15,
 	Rounding = 0,
 	Callback = function(val)
@@ -220,7 +218,14 @@ ColoursBox:AddColorPicker("OutlineColour", {
 	Callback = function(c)
 		Library.Theme.Border = c
 		for _, s in ipairs(Library.OutlineStrokes or {}) do
-			if s and s.Parent then s.Color = c end
+			if s and s.Parent and s:IsA("UIStroke") then
+				s.Color = c
+			end
+		end
+		for _, f in ipairs(Library.BorderLines or {}) do
+			if f and f.Parent then
+				f.BackgroundColor3 = c
+			end
 		end
 	end,
 })
