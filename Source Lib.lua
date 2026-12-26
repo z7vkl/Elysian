@@ -4,10 +4,6 @@ local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local HttpService = game:GetService("HttpService")
-local CoreGui = game:GetService("CoreGui")
-local RunService = game:GetService("RunService")
-local Stats = game:GetService("Stats")
-local TeleportService = game:GetService("TeleportService")
 local Lighting = game:GetService("Lighting")
 
 local LocalPlayer = Players.LocalPlayer
@@ -20,7 +16,7 @@ local setclipboard = setclipboard or (getgenv and getgenv().setclipboard)
 local getclipboard = getclipboard or (getgenv and getgenv().getclipboard)
 
 local function missing(t, f, fallback)
-	if type(f)  t then return f end
+	if type(f) == t then return f end
 	return fallback
 end
 local cloneref = missing("function", cloneref, function(...) return ... end)
@@ -117,7 +113,7 @@ local Library = {
 	_UpdateCursorState = function() end,
 
 
-	ConfigVersion = "3.1",
+	ConfigVersion = "3.2",
 
 	Registry = { Toggles = {}, Options = {} },
 }
@@ -151,12 +147,12 @@ end
 
 local function Corner(parent, radius, trackAs)
 	local c = Create("UICorner", { CornerRadius = UDim.new(0, radius or 8), Parent = parent })
-	if trackAs  "window" then
+	if trackAs == "window" then
 		table.insert(Library.WindowCorners, c)
-	elseif trackAs  "icon" then
+	elseif trackAs == "icon" then
 		c.CornerRadius = IconRadius(Library.CornerRadius or 15)
 		table.insert(Library.IconCorners, c)
-	elseif trackAs  "element" then
+	elseif trackAs == "element" then
 		table.insert(Library.ElementCorners, c)
 	end
 	return c
@@ -172,7 +168,7 @@ function Library:ApplyCornerRadius(radius)
 		if corner and corner.Parent then corner.CornerRadius = IconRadius(radius) end
 	end
 	local elemR = math.max(0, math.floor(radius * 0.55 + 0.5))
-	if radius  0 then elemR = 0 end
+	if radius == 0 then elemR = 0 end
 	for _, corner in ipairs(self.ElementCorners or {}) do
 		if corner and corner.Parent then corner.CornerRadius = UDim.new(0, elemR) end
 	end
@@ -208,7 +204,8 @@ end
 
 local function DualStroke(parent, outlineT, shadowT)
 	local outline = Stroke(parent, outlineT)
-	local shadow = ShadowStroke(parent, shadowT)
+	local shadow
+	if parent.Name == "BodyFrame" then shadow = ShadowStroke(parent, shadowT) end
 	return outline, shadow
 end
 
@@ -224,10 +221,11 @@ local function TrackGroupboxBg(frame)
 	return frame
 end
 
-local function TrackElementBg(frame)
+local function TrackElementBg(frame, role)
 	Library.ElementBackgrounds = Library.ElementBackgrounds or {}
+	frame:SetAttribute("ElysianColorRole", role or "Card")
 	table.insert(Library.ElementBackgrounds, frame)
-	frame.BackgroundColor3 = Library.Theme.Card
+	frame.BackgroundColor3 = Library.Theme[role or "Card"]
 	return frame
 end
 
@@ -253,14 +251,13 @@ end
 
 -- [6] The "|" rail tint. Derived once per theme change and applied to every rail.
 local function RailColor()
-	local t = Library.Theme
-	return t.TopBar or t.Main
+	return Library.Theme.TopBar or Library.Theme.Main
 end
 
 -- [7] Groupbox underline: a deliberately darker, opaque cut of the outline colour.
 local function GroupboxLineColor()
 	local b = Library.Theme.Border
-	return Color3.new(b.R * 0.45, b.G * 0.45, b.B * 0.45)
+	return Color3.new(b.R * 0.30, b.G * 0.30, b.B * 0.30)
 end
 
 local function ApplyAccent()
@@ -294,10 +291,10 @@ end
 -- [6] Rails follow the hub-name pill colour automatically.
 local function ApplyRails()
 	local c = RailColor()
-	local bg = Library.Theme.Element
+	local bg = RailColor()
 	for i, rail in ipairs(Library.RailFrames or {}) do
 		if rail and rail.Parent then
-			local isTitle = rail:GetAttribute("ElysianRailKind")  "title"
+			local isTitle = rail:GetAttribute("ElysianRailKind") == "title"
 			rail.BackgroundColor3 = isTitle and bg or c
 		end
 	end
@@ -320,7 +317,7 @@ local function ApplyGroupboxBackground()
 		if f and f.Parent then f.BackgroundColor3 = Library.Theme.Card end
 	end
 	for _, f in ipairs(Library.ElementBackgrounds or {}) do
-		if f and f.Parent then f.BackgroundColor3 = Library.Theme.Card end
+		if f and f.Parent then f.BackgroundColor3 = Library.Theme[f:GetAttribute("ElysianColorRole") or "Card"] or Library.Theme.Card end
 	end
 	for _, f in ipairs(Library.GroupboxHeaders or {}) do
 		if f and f.Parent then f.BackgroundColor3 = Library.Theme.Element end
@@ -329,7 +326,7 @@ end
 
 local function ApplyFontColor()
 	for _, t in ipairs(Library.TextObjects) do
-		if t and t.Parent then t.TextColor3 = Library.Theme.Text end
+		if t and t.Parent then t.TextColor3 = t:GetAttribute("ElysianTextRole") == "SubText" and Library.Theme.SubText or Library.Theme.Text end
 	end
 end
 
@@ -350,6 +347,9 @@ local function ApplyAllTheme()
 	ApplyFontColor()
 	ApplyFontFace()
 	ApplyRails()
+	for _, f in ipairs(Library.TitleOverlays) do
+		if f.Parent then f.BackgroundColor3 = RailColor() end
+	end
 end
 Library._ApplyAllTheme = ApplyAllTheme
 
@@ -384,176 +384,232 @@ local function GetRegion()
 	local ok, result = pcall(function()
 		return (game:GetService("LocalizationService") :: any).RobloxLocaleId
 	end)
-	if ok and type(result)  "string" and result ~= "" then return result end
+	if ok and type(result) == "string" and result ~= "" then return result end
 	return "Unknown"
 end
 
+local colorKeys = { "Main", "TopBar", "Card", "Element", "Border", "Shadow", "Accent", "Text", "SubText" }
 function Library:SaveTheme(name)
-	if not writefile then return self:Notify("writefile unsupported", 3) end
-	EnsureFolder(self.ThemesFolder)
-	local data = {
-		Accent = { R = self.Theme.Accent.R, G = self.Theme.Accent.G, B = self.Theme.Accent.B },
-		Border = { R = self.Theme.Border.R, G = self.Theme.Border.G, B = self.Theme.Border.B },
-		Shadow = { R = self.Theme.Shadow.R, G = self.Theme.Shadow.G, B = self.Theme.Shadow.B },
-		Text = { R = self.Theme.Text.R, G = self.Theme.Text.G, B = self.Theme.Text.B },
-		Main = { R = self.Theme.Main.R, G = self.Theme.Main.G, B = self.Theme.Main.B },
-		Card = { R = self.Theme.Card.R, G = self.Theme.Card.G, B = self.Theme.Card.B },
-		Font = tostring(self.Theme.Font):match("Enum%.Font%.(.+)") or "Gotham",
-		BackgroundImage = self.Theme.BackgroundImage or "",
-	}
-	writefile(self.ThemesFolder .. "/" .. name .. ".json", HttpService:JSONEncode(data))
+	if not writefile then self:Notify("File saving is unavailable", 3) return false end
+	local data = {}
+	for _, key in ipairs(colorKeys) do
+		local color = self.Theme[key]
+		data[key] = { R = color.R, G = color.G, B = color.B }
+	end
+	data.Font = self.Theme.Font.Name
+	data.BackgroundImage = self.Theme.BackgroundImage
+	local ok, err = pcall(function()
+		EnsureFolder(self.ThemesFolder)
+		writefile(self.ThemesFolder .. "/" .. name .. ".json", HttpService:JSONEncode(data))
+	end)
+	if not ok then self:Notify("Theme could not be saved: " .. tostring(err), 3) return false end
 	self:Notify("Theme saved: " .. name, 2)
+	return true
 end
-
 function Library:LoadTheme(name)
-	if not (readfile and isfile) then return end
-	local path = self.ThemesFolder .. "/" .. name .. ".json"
-	if not isfile(path) then return self:Notify("Theme not found", 3) end
-	local ok, data = pcall(function() return HttpService:JSONDecode(readfile(path)) end)
-	if not ok or type(data) ~= "table" then return end
-	if data.Accent then self.Theme.Accent = Color3.new(data.Accent.R, data.Accent.G, data.Accent.B) end
-	if data.Border then self.Theme.Border = Color3.new(data.Border.R, data.Border.G, data.Border.B) end
-	if data.Shadow then self.Theme.Shadow = Color3.new(data.Shadow.R, data.Shadow.G, data.Shadow.B) end
-	if data.Text then self.Theme.Text = Color3.new(data.Text.R, data.Text.G, data.Text.B) end
-	if data.Main then
-		self.Theme.Main = Color3.new(data.Main.R, data.Main.G, data.Main.B)
-		self.Theme.TopBar = self.Theme.Main
+	if not (readfile and isfile) then return false end
+	local ok, data = pcall(function()
+		local path = self.ThemesFolder .. "/" .. name .. ".json"
+		if not isfile(path) then return nil end
+		return HttpService:JSONDecode(readfile(path))
+	end)
+	if not ok or type(data) ~= "table" then self:Notify("Theme missing or unreadable", 3) return false end
+	local values = {}
+	for _, key in ipairs(colorKeys) do
+		local c = data[key]
+		if type(c) == "table" then
+			local r, g, b = tonumber(c.R), tonumber(c.G), tonumber(c.B)
+			if r and g and b and r >= 0 and r <= 1 and g >= 0 and g <= 1 and b >= 0 and b <= 1 then
+				values[key] = Color3.new(r, g, b)
+			end
+		end
 	end
-	if data.Card then self.Theme.Card = Color3.new(data.Card.R, data.Card.G, data.Card.B) end
-	if data.Font and Enum.Font[data.Font] then self.Theme.Font = Enum.Font[data.Font] end
-	if data.BackgroundImage then
-		self.Theme.BackgroundImage = data.BackgroundImage
-		if self.SetBackgroundImage then self.SetBackgroundImage(data.BackgroundImage) end
+	if type(data.Font) == "string" then
+		for _, font in ipairs(Enum.Font:GetEnumItems()) do
+			if font.Name == data.Font then values.Font = font break end
+		end
 	end
-	ApplyAllTheme()
+	if type(data.BackgroundImage) == "string" then values.BackgroundImage = data.BackgroundImage end
+	self:SetTheme(values)
 	self:Notify("Theme loaded: " .. name, 2)
+	return true
 end
 
+local function decodeEnum(value)
+	if type(value.Name) ~= "string" then return nil end
+	local enumType = value.EnumType == "Font" and Enum.Font or Enum.KeyCode
+	for _, item in ipairs(enumType:GetEnumItems()) do
+		if item.Name == value.Name then return item end
+	end
+	return nil
+end
 
+local function decodeValue(value, kind)
+	if type(value) == "table" then
+		if value._type == "Color3" and kind == "color" then
+			local r, g, b = tonumber(value.R), tonumber(value.G), tonumber(value.B)
+			if r and g and b and r >= 0 and r <= 1 and g >= 0 and g <= 1 and b >= 0 and b <= 1 then
+				return Color3.new(r, g, b)
+			end
+		elseif value._type == "Enum" and kind == "enum" then
+			return decodeEnum(value)
+		end
+	elseif (kind == "string" and type(value) == "string")
+		or (kind == "number" and type(value) == "number")
+		or (kind == "boolean" and type(value) == "boolean")
+		or (kind == "any" and (type(value) == "string" or type(value) == "number" or type(value) == "boolean")) then
+		return value
+	end
+	return nil
+end
+
+local function applyOption(entry, value)
+	if not entry or not entry.Obj or type(entry.Obj.SetValue) ~= "function" then return false end
+	local decoded = decodeValue(value, entry.Kind)
+	if decoded == nil then return false end
+	local ok, err = pcall(entry.Obj.SetValue, entry.Obj, decoded)
+	if not ok and getgenv().EnableLogs then warn("[Elysian] " .. tostring(err)) end
+	return ok
+end
+
+local function applyToggle(entry, value)
+	if not entry or not entry.Obj or type(entry.Obj.SetValue) ~= "function" or type(value) ~= "boolean" then return false end
+	local ok, err = pcall(entry.Obj.SetValue, entry.Obj, value)
+	if not ok and getgenv().EnableLogs then warn("[Elysian] " .. tostring(err)) end
+	return ok
+end
 
 local function RegisterOption(flag, obj, kind)
 	if not flag then return end
-	Library.Registry.Options[flag] = { Obj = obj, Kind = kind or "any" }
+	local entry = { Obj = obj, Kind = kind or "any" }
+	Library.Registry.Options[flag] = entry
+	local pending = Library._PendingConfig
+	if pending and pending.Options and pending.Options[flag] ~= nil then
+		applyOption(entry, pending.Options[flag])
+		pending.Options[flag] = nil
+	end
 end
 
 local function RegisterToggle(flag, obj)
 	if not flag then return end
-	Library.Registry.Toggles[flag] = { Obj = obj }
-end
-
-local function DecodeOptionValue(val)
-	if type(val)  "table" then
-		if val._type  "Color3" and tonumber(val.R) and tonumber(val.G) and tonumber(val.B) then
-			return true, Color3.new(val.R, val.G, val.B)
-		elseif val._type  "Enum" and type(val.Name)  "string" then
-			local item = Enum.KeyCode[val.Name] or Enum.Font[val.Name]
-			if item then return true, item end
-			return false, nil
-		end
-		return false, nil
+	local entry = { Obj = obj }
+	Library.Registry.Toggles[flag] = entry
+	local pending = Library._PendingConfig
+	if pending and pending.Toggles and pending.Toggles[flag] ~= nil then
+		applyToggle(entry, pending.Toggles[flag])
+		pending.Toggles[flag] = nil
 	end
-	if type(val)  "number" or type(val)  "string" or type(val)  "boolean" then
-		return true, val
-	end
-	return false, nil
 end
 
 function Library:SaveConfig(name)
-	if not writefile then return self:Notify("writefile unsupported", 3) end
-	EnsureFolder(self.ConfigsFolder)
-	local data = {
-		_Version = self.ConfigVersion,
-		_Flags = {},
-		Toggles = {},
-		Options = {},
-	}
+	if not writefile then self:Notify("File saving is unavailable", 3) return false end
+	local data = { _Version = self.ConfigVersion, _Flags = {}, Toggles = {}, Options = {} }
 	for flag, entry in pairs(self.Registry.Toggles) do
-		local obj = entry.Obj
-		if obj and obj.Value ~= nil then
-			data.Toggles[flag] = obj.Value and true or false
+		if entry.Obj and type(entry.Obj.Value) == "boolean" then
+			data.Toggles[flag] = entry.Obj.Value
 			table.insert(data._Flags, flag)
 		end
 	end
 	for flag, entry in pairs(self.Registry.Options) do
-		local obj = entry.Obj
-		local val = obj and obj.Value
-		if val ~= nil then
-			if typeof(val)  "Color3" then
-				data.Options[flag] = { R = val.R, G = val.G, B = val.B, _type = "Color3" }
-			elseif typeof(val)  "EnumItem" then
-				data.Options[flag] = { Name = val.Name, _type = "Enum" }
-			else
-				data.Options[flag] = val
+		local value = entry.Obj and entry.Obj.Value
+		if value ~= nil then
+			if typeof(value) == "Color3" then
+				data.Options[flag] = { _type = "Color3", R = value.R, G = value.G, B = value.B }
+			elseif typeof(value) == "EnumItem" then
+				data.Options[flag] = { _type = "Enum", Name = value.Name, EnumType = tostring(value.EnumType):match("Enum%.(.+)") }
+			elseif type(value) == "string" or type(value) == "number" or type(value) == "boolean" then
+				data.Options[flag] = value
 			end
 			table.insert(data._Flags, flag)
 		end
 	end
-	writefile(self.ConfigsFolder .. "/" .. name .. ".json", HttpService:JSONEncode(data))
+	local ok, err = pcall(function()
+		EnsureFolder(self.ConfigsFolder)
+		writefile(self.ConfigsFolder .. "/" .. name .. ".json", HttpService:JSONEncode(data))
+	end)
+	if not ok then self:Notify("Config could not be saved: " .. tostring(err), 3) return false end
 	self:Notify("Config saved: " .. name, 2)
+	return true
 end
 
 function Library:LoadConfig(name, silent)
-	if not (readfile and isfile) then return false end
-	local path = self.ConfigsFolder .. "/" .. name .. ".json"
-	if not isfile(path) then
-		if not silent then self:Notify("Config not found", 3) end
-		return false
+	local function report(message)
+		if not silent then self:Notify(message, 3) end
 	end
-	local ok, data = pcall(function() return HttpService:JSONDecode(readfile(path)) end)
-	if not ok or type(data) ~= "table" then
-		if not silent then self:Notify("Config unreadable", 3) end
-		return false
-	end
-
-	local applied, missingTotal, version = 0, 0, tostring(data._Version or "unknown")
-
-	-- Toggles: only flags this build registered, and only booleans.
-	for flag, val in pairs(data.Toggles or {}) do
+	if not (readfile and isfile) then report("File loading is unavailable") return false end
+	local ok, data = pcall(function()
+		local path = self.ConfigsFolder .. "/" .. name .. ".json"
+		if not isfile(path) then return nil end
+		return HttpService:JSONDecode(readfile(path))
+	end)
+	if not ok or type(data) ~= "table" then report("Config missing or unreadable") return false end
+	local toggles = type(data.Toggles) == "table" and data.Toggles or {}
+	local options = type(data.Options) == "table" and data.Options or {}
+	local pending = { Toggles = {}, Options = {} }
+	local applied, skipped = 0, 0
+	for flag, value in pairs(toggles) do
 		local entry = self.Registry.Toggles[flag]
-		if entry and entry.Obj and type(val)  "boolean" then
-			entry.Obj:SetValue(val)
-			applied += 1
-		elseif not entry then
-			missingTotal += 1
+		if entry then
+			if applyToggle(entry, value) then applied += 1 else skipped += 1 end
+		else
+			pending.Toggles[flag] = value
+			skipped += 1
 		end
 	end
-
-	-- Options: only registered flags, and only values of the matching kind.
-	for flag, val in pairs(data.Options or {}) do
+	for flag, value in pairs(options) do
 		local entry = self.Registry.Options[flag]
-		if entry and entry.Obj and entry.Obj.SetValue then
-			local valid, decoded = DecodeOptionValue(val)
-			if valid then
-				local okSet = pcall(function() entry.Obj:SetValue(decoded) end)
-				if okSet then applied += 1 else missingTotal += 1 end
-			else
-				missingTotal += 1
-			end
+		if entry then
+			if applyOption(entry, value) then applied += 1 else skipped += 1 end
 		else
-			missingTotal += 1
+			pending.Options[flag] = value
+			skipped += 1
 		end
 	end
-
+	-- Controls created after loading receive their matching values once.
+	self._PendingConfig = pending
 	if not silent then
-		if missingTotal > 0 then
-			self:Notify(("Config loaded: %s (%d applied, %d skipped)"):format(name, applied, missingTotal), 3)
-		else
-			self:Notify("Config loaded: " .. name, 2)
-		end
+		self:Notify(("Config loaded: %s (%d applied, %d skipped)"):format(name, applied, skipped), 3)
 	end
-	return applied > 0 or missingTotal  0, version
+	return true, tostring(data._Version or "unknown")
 end
 
--- [3] Autoload never throws on a stale config: a missing flag is simply skipped.
-function Library:AutoloadConfig(name)
-	if not name or name  "" then return end
-	local ok, err = pcall(function() self:LoadConfig(name, true) end)
-	if not ok and getgenv().EnableLogs then
-		warn("[Elysian] autoload failed: " .. tostring(err))
+function Library:LoadAutoloadConfig(name)
+	if type(name) ~= "string" or name == "" then return false end
+	return self:LoadConfig(name, true)
+end
+
+Library.NotificationLog = {}
+function Library:Notify(message, duration)
+	local text = tostring(message)
+	table.insert(self.NotificationLog, { Text = text, Time = os.time() })
+	if #self.NotificationLog > 100 then table.remove(self.NotificationLog, 1) end
+	if self._ShowToast then self._ShowToast(text, duration) end
+	if self._RefreshLogViewer then self._RefreshLogViewer() end
+end
+
+function Library:SetTheme(values)
+	if type(values) ~= "table" then return end
+	for key, value in pairs(values) do
+		if self.Theme[key] ~= nil then
+			if typeof(self.Theme[key]) == typeof(value) then self.Theme[key] = value end
+		end
 	end
+	ApplyAllTheme()
+	if type(values.BackgroundImage) == "string" and self.SetBackgroundImage then
+		self.SetBackgroundImage(values.BackgroundImage)
+	end
+end
+function Library:SetOutlineColor(color)
+	self:SetTheme({ Border = color })
+end
+function Library:SetAccentColor(color)
+	self:SetTheme({ Accent = color })
 end
 
 function Library:CreateWindow(Config)
+	if self.ScreenGui then self:Unload() end
+	self.Unloaded = false
+	self._KeybindHandlers = {}
 	Config = Config or {}
 	local TitleText = Config.Title or "Elysian"
 	self.ToggleKey = Config.ToggleKeybind or Enum.KeyCode.RightControl
@@ -566,15 +622,10 @@ function Library:CreateWindow(Config)
 		end
 		return table.concat(array)
 	end
-	local ParentGui
-	if gethui then
-		ParentGui = gethui()
-	else
-		ParentGui = (pcall(function() return CoreGui.Name end) and CoreGui) or LocalPlayer:WaitForChild("PlayerGui")
-	end
+	local ParentGui = gethui and gethui() or LocalPlayer:WaitForChild("PlayerGui")
 
 	for _, child in ipairs(ParentGui:GetChildren()) do
-		if child:GetAttribute("ElysianUI") or child.Name  "ElysianUILib" then
+		if child:GetAttribute("ElysianUI") or child.Name == "ElysianUILib" then
 			pcall(function() child:Destroy() end)
 		end
 	end
@@ -588,24 +639,47 @@ function Library:CreateWindow(Config)
 	})
 	ScreenGui:SetAttribute("ElysianUI", true)
 
-	local LibraryBlur = Lighting:FindFirstChild("ElysianBlur")
-	if LibraryBlur then LibraryBlur:Destroy() end
-	LibraryBlur = Instance.new("BlurEffect")
-	LibraryBlur.Name = "ElysianBlur"
-	LibraryBlur.Size = 0
-	LibraryBlur.Parent = Lighting
-	Library._BlurEffect = LibraryBlur
-
-	TweenService:Create(LibraryBlur, TI.Linear, { Size = 12 }):Play()
+	-- Blur is opt-in because it can be expensive on lower-end devices.
+	if Config.Blur == true then
+		local blur = Instance.new("BlurEffect")
+		blur.Name = "ElysianBlur"
+		blur.Size = 12
+		blur.Parent = Lighting
+		Library._BlurEffect = blur
+	end
 
 	pcall(function()
 		if syn and syn.protect_gui then syn.protect_gui(ScreenGui) end
 	end)
 
+	local camera = workspace.CurrentCamera
+	local viewport = camera and camera.ViewportSize or Vector2.new(1920, 1080)
+	local initialW = math.min(680, math.max(1, viewport.X))
+	local initialH = math.min(520, math.max(1, viewport.Y - 32))
 	local MasterContainer = Create("Frame", {
-		Name = "MasterContainer", Size = UDim2.fromOffset(680, 520),
-		Position = UDim2.new(0.5, -340, 0.5, -260), BackgroundTransparency = 1, Parent = ScreenGui,
+		Name = "MasterContainer", Size = UDim2.fromOffset(initialW, initialH),
+		Position = UDim2.new(0.5, -initialW / 2, 0.5, -initialH / 2), BackgroundTransparency = 1, Parent = ScreenGui,
 	})
+
+	-- Tooltips live outside the scrolling tab strip.
+	local Tooltip = Create("TextLabel", {
+		Name = "Tooltip", Size = UDim2.fromOffset(140, 24),
+		BackgroundColor3 = Library.Theme.Element, TextColor3 = Library.Theme.Text,
+		TextSize = 12, Visible = false, ZIndex = 40, Parent = MasterContainer,
+	})
+	Corner(Tooltip, 5, "element")
+	Stroke(Tooltip, 0.5)
+	local function hideTooltip()
+		Tooltip.Visible = false
+	end
+	local function showTooltip(name, target)
+		local p = target.AbsolutePosition - MasterContainer.AbsolutePosition
+		Tooltip.Text = name
+		Tooltip.BackgroundColor3 = Library.Theme.Element
+		Tooltip.TextColor3 = Library.Theme.Text
+		Tooltip.Position = UDim2.fromOffset(math.clamp(p.X, 0, math.max(0, MasterContainer.AbsoluteSize.X - 140)), p.Y + 45)
+		Tooltip.Visible = true
+	end
 
 	local TopBar = Create("Frame", {
 		Name = "TopBar", Size = UDim2.new(1, 0, 0, 56),
@@ -619,7 +693,7 @@ function Library:CreateWindow(Config)
 	local RAIL_W = 3
 	local BTN_SIZE = 42
 	local BTN_GAP = 4
-	local BUTTONS_W = (BTN_SIZE * 3) + (BTN_GAP * 2)  -- bell + minimize + (settings slot)
+	local BUTTONS_W = (BTN_SIZE * 2) + BTN_GAP
 	local EDGE_PAD = 6
 
 	local TitleOverlay = Create("Frame", {
@@ -627,8 +701,8 @@ function Library:CreateWindow(Config)
 		Size = UDim2.fromOffset(TITLE_PILL_W, 42),
 		Position = UDim2.new(0, 0, 0.5, -21),
 		-- [6] the pill supplies the rail colour, so it is registered for tracking.
-		BackgroundColor3 = Library.Theme.TopBar,
-		BackgroundTransparency = 0.28,
+		BackgroundColor3 = RailColor(),
+		BackgroundTransparency = 0,
 		BorderSizePixel = 0,
 		ZIndex = 5,
 		Parent = TopBar,
@@ -636,7 +710,7 @@ function Library:CreateWindow(Config)
 	Corner(TitleOverlay, 10, "icon")
 	DualStroke(TitleOverlay, 0.4, 0.65)
 	-- The pill follows the hub background, not the generic element colour.
-	table.insert(Library.GlassBackgrounds, TitleOverlay)
+	table.insert(Library.TitleOverlays, TitleOverlay)
 	TitleOverlay:SetAttribute("ElysianTitlePill", true)
 
 	local TitleIcon = Create("ImageLabel", {
@@ -669,7 +743,7 @@ function Library:CreateWindow(Config)
 		Size = UDim2.fromOffset(RAIL_W, 26),
 		Position = UDim2.new(0, TITLE_PILL_W + EDGE_PAD, 0.5, -13),
 		BackgroundColor3 = RailColor(),
-		BackgroundTransparency = 0.28,
+		BackgroundTransparency = 0,
 		BorderSizePixel = 0,
 		ZIndex = 8,
 		Parent = TopBar,
@@ -685,7 +759,8 @@ function Library:CreateWindow(Config)
 		Size = UDim2.new(1, -(TAB_STRIP_X + RAIL_W + 6 + BUTTONS_W + EDGE_PAD), 0, 48),
 		Position = UDim2.new(0, TAB_STRIP_X, 0.5, -24),
 		BackgroundTransparency = 1,
-		ScrollBarThickness = 0,
+		ScrollBarThickness = 2,
+		ScrollBarImageColor3 = Library.Theme.Accent,
 		CanvasSize = UDim2.new(0, 0, 0, 0),
 		AutomaticCanvasSize = Enum.AutomaticSize.X,
 		ScrollingDirection = Enum.ScrollingDirection.X,
@@ -713,7 +788,7 @@ function Library:CreateWindow(Config)
 		Size = UDim2.fromOffset(RAIL_W, 26),
 		Position = UDim2.new(1, -(BUTTONS_W + EDGE_PAD + RAIL_W + 6), 0.5, -13),
 		BackgroundColor3 = RailColor(),
-		BackgroundTransparency = 0.28,
+		BackgroundTransparency = 0,
 		BorderSizePixel = 0,
 		ZIndex = 8,
 		Parent = TopBar,
@@ -726,67 +801,13 @@ function Library:CreateWindow(Config)
 	local function syncTitlebar()
 		local w = TopBar.AbsoluteSize.X
 		local avail = w - TAB_STRIP_X - (BUTTONS_W + EDGE_PAD + RAIL_W + 6)
-		TabButtonsHolder.Size = UDim2.new(0, math.max(40, avail), 0, 48)
+		TabButtonsHolder.Size = UDim2.new(0, math.max(0, avail), 0, 48)
 		SepRight.Position = UDim2.new(1, -(BUTTONS_W + EDGE_PAD + RAIL_W + 6), 0.5, -13)
 	end
 	track(TopBar:GetPropertyChangedSignal("AbsoluteSize"):Connect(syncTitlebar))
 	task.defer(syncTitlebar)
 
-	-- [2] Scrollbar: only updated when the canvas actually changes, not per frame.
-	local TabScrollBarTrack = Create("Frame", {
-		Name = "TabScrollBarTrack",
-		Size = UDim2.new(1, -12, 0, 3),
-		Position = UDim2.new(0, 6, 1, -4),
-		BackgroundColor3 = Library.Theme.Element,
-		BackgroundTransparency = 0.55,
-		BorderSizePixel = 0,
-		Visible = false,
-		ZIndex = 10,
-		Parent = TabButtonsHolder,
-	})
-	Corner(TabScrollBarTrack, 2)
-	local TabScrollBarThumb = Create("Frame", {
-		Name = "TabScrollBarThumb",
-		Size = UDim2.new(0.3, 0, 1, 0),
-		BackgroundColor3 = Library.Theme.Accent,
-		BackgroundTransparency = 0.15,
-		BorderSizePixel = 0,
-		ZIndex = 11,
-		Parent = TabScrollBarTrack,
-	})
-	Corner(TabScrollBarThumb, 2)
-	table.insert(Library.DividerFrames, TabScrollBarThumb)
-
-	local lastScrollState = nil
-	local function updateTabScrollBar()
-		local abs = TabButtonsHolder.AbsoluteSize.X
-		local can = TabButtonsHolder.CanvasSize.X.Offset
-		if can <= abs + 1 then
-			if lastScrollState ~= false then
-				TabScrollBarTrack.Visible = false
-				lastScrollState = false
-			end
-			return
-		end
-		if lastScrollState ~= true then
-			TabScrollBarTrack.Visible = true
-			lastScrollState = true
-		end
-		local ratio = abs / can
-		TabScrollBarThumb.Size = UDim2.new(math.clamp(ratio, 0.08, 1), 0, 1, 0)
-		local maxScroll = can - abs
-		local scroll = TabButtonsHolder.CanvasPosition.X
-		local pos = (maxScroll > 0) and (scroll / maxScroll) or 0
-		local thumbW = TabScrollBarThumb.AbsoluteSize.X
-		local trackW = TabScrollBarTrack.AbsoluteSize.X
-		TabScrollBarThumb.Position = UDim2.new(0, pos * math.max(0, trackW - thumbW), 0, 0)
-	end
-	track(TabButtonsHolder:GetPropertyChangedSignal("CanvasPosition"):Connect(updateTabScrollBar))
-	track(TabButtonsHolder:GetPropertyChangedSignal("CanvasSize"):Connect(updateTabScrollBar))
-	track(TabButtonsHolder:GetPropertyChangedSignal("AbsoluteSize"):Connect(updateTabScrollBar))
-	task.defer(updateTabScrollBar)
-
-	library.NotificationLog = Library.NotificationLog or {}
+	Library.NotificationLog = Library.NotificationLog or {}
 
 	-- 
 	-- [5] Shared press effect, used by top buttons AND the bell
@@ -817,7 +838,9 @@ function Library:CreateWindow(Config)
 		zoomIcon(iconLabel, TOP_ICON_ZOOM + 4)
 		task.delay(0.08, function()
 			if iconLabel and iconLabel.Parent then
-				zoomIcon(iconLabel, stayZoomed and TOP_ICON_ZOOM or TOP_ICON_BASE)
+				local active = stayZoomed
+			if type(active) == "function" then active = active() end
+			zoomIcon(iconLabel, active and TOP_ICON_ZOOM or TOP_ICON_BASE)
 			end
 		end)
 	end
@@ -849,7 +872,7 @@ function Library:CreateWindow(Config)
 		})
 		Corner(btn, 10, "icon")
 		DualStroke(btn, 0.4, 0.65)
-		TrackElementBg(btn)
+		TrackElementBg(btn, "Element")
 		return btn
 	end
 
@@ -913,12 +936,16 @@ function Library:CreateWindow(Config)
 		if isMinimized then
 			normalSize = MasterContainer.Size
 			if bf then bf.Visible = false end
+			local layer = ScreenGui:FindFirstChild("FloatLayer")
+			if layer then layer.Visible = false end
 			if rh then rh.Visible = false end
 			MasterContainer.Size = UDim2.new(
 				MasterContainer.Size.X.Scale, MasterContainer.Size.X.Offset, 0, 46
 			)
 		else
 			if bf then bf.Visible = true end
+			local layer = ScreenGui:FindFirstChild("FloatLayer")
+			if layer then layer.Visible = true end
 			if rh then rh.Visible = true end
 			if normalSize then MasterContainer.Size = normalSize end
 		end
@@ -1029,6 +1056,75 @@ function Library:CreateWindow(Config)
 
 
 
+	local LogList = Create("ScrollingFrame", {
+		Name = "NotificationList", Size = UDim2.new(1, -8, 1, -38),
+		Position = UDim2.fromOffset(4, 36), BackgroundTransparency = 1,
+		BorderSizePixel = 0, ScrollBarThickness = 3,
+		ScrollBarImageColor3 = Library.Theme.Accent,
+		CanvasSize = UDim2.fromOffset(0, 0), AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		ZIndex = 12, Parent = NotifyBox,
+	})
+	Create("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = LogList })
+	local previousPages = {}
+	local function refreshLog()
+		for _, child in ipairs(LogList:GetChildren()) do
+			if child:IsA("TextLabel") then child:Destroy() end
+		end
+		local log = Library.NotificationLog
+		if #log == 0 then
+			Create("TextLabel", { Size = UDim2.new(1, 0, 0, 30), BackgroundTransparency = 1,
+				Text = "No notifications yet", TextColor3 = Library.Theme.SubText, TextSize = 13,
+				Parent = LogList })
+		else
+			for i = #log, 1, -1 do
+				local item = log[i]
+				local row = Create("TextLabel", {
+					Size = UDim2.new(1, -6, 0, 34), BackgroundColor3 = Library.Theme.Card,
+					Text = "  " .. item.Text, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left,
+					TextTruncate = Enum.TextTruncate.AtEnd, LayoutOrder = #log - i,
+					ZIndex = 13, Parent = LogList,
+				})
+				Corner(row, 5)
+			end
+		end
+	end
+	Library._IsLogViewerOpen = function() return LogViewerOpen end
+	Library._SetLogViewerVisible = function(visible)
+		visible = visible == true
+		if visible == LogViewerOpen then return end
+		LogViewerOpen = visible
+		NotifyViewerFrame.Visible = visible
+		if BellIcon then zoomIcon(BellIcon, visible and TOP_ICON_ZOOM or TOP_ICON_BASE) end
+		if visible then
+			table.clear(previousPages)
+			for _, tab in ipairs(Window.Tabs) do
+				previousPages[tab.Page] = tab.Page.Visible
+				tab.Page.Visible = false
+			end
+			refreshLog()
+		else
+			for page, wasVisible in pairs(previousPages) do
+				if page.Parent then page.Visible = wasVisible end
+			end
+			table.clear(previousPages)
+		end
+	end
+	Library._ToggleLogViewer = function() Library._SetLogViewerVisible(not LogViewerOpen) end
+	Library._RefreshLogViewer = function() if LogViewerOpen then refreshLog() end end
+	Library._ShowToast = function(message, duration)
+		local toast = Create("TextLabel", {
+			Name = "Notification", Size = UDim2.fromOffset(280, 34),
+			Position = UDim2.new(1, -292, 1, -46), BackgroundColor3 = Library.Theme.Card,
+			TextColor3 = Library.Theme.Text, Text = tostring(message), TextSize = 13,
+			TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 60, Parent = ScreenGui,
+		})
+		Corner(toast, 7)
+		Create("UIStroke", { Color = Library.Theme.Border, Transparency = 0.45, Parent = toast })
+		task.delay(math.clamp(tonumber(duration) or 3, 0.5, 30), function()
+			if toast.Parent then toast:Destroy() end
+		end)
+	end
+
 	local function ObsidianTabbox(parent, NextOrder)
 		local Holder = Create("Frame", {
 			Name = "ObsidianTabbox",
@@ -1070,6 +1166,7 @@ function Library:CreateWindow(Config)
 		Corner(Highlight, 7, "element")
 		Stroke(Highlight, 0.35)
 		Library.ElementBackgrounds = Library.ElementBackgrounds or {}
+		Highlight:SetAttribute("ElysianColorRole", "Element")
 		table.insert(Library.ElementBackgrounds, Highlight)
 
 		local TabRow = Create("Frame", {
@@ -1106,7 +1203,7 @@ function Library:CreateWindow(Config)
 
 		local function relayout()
 			local n = #tabs
-			if n  0 then return end
+			if n == 0 then return end
 			local w = 1 / n
 			for i, t in ipairs(tabs) do
 				t.Btn.Size = UDim2.new(w, 0, 1, 0)
@@ -1119,11 +1216,12 @@ function Library:CreateWindow(Config)
 		end
 
 		local function select(index)
-			if index  activeIndex then return end
+			if index == activeIndex then return end
 			activeIndex = index
 			for i, t in ipairs(tabs) do
-				local on = (i  index)
+				local on = (i == index)
 				t.Page.Visible = on
+				t.Label:SetAttribute("ElysianTextRole", on and "Text" or "SubText")
 				TweenService:Create(t.Label, TI.Fade, {
 					TextColor3 = on and Library.Theme.Text or Library.Theme.SubText,
 				}):Play()
@@ -1162,7 +1260,7 @@ function Library:CreateWindow(Config)
 			})
 
 			local btn = Create("TextButton", {
-				Size = UDim2.new(0.5, 0, 1, 0),
+				Size = UDim2.new(1, 0, 1, 0),
 				BackgroundTransparency = 1,
 				Text = "",
 				AutoButtonColor = false,
@@ -1180,6 +1278,8 @@ function Library:CreateWindow(Config)
 				Parent = btn,
 			})
 			TrackText(label)
+			label.TextColor3 = Library.Theme.SubText
+			label:SetAttribute("ElysianTextRole", "SubText")
 
 			local entry = { Name = name, Btn = btn, Label = label, Page = page }
 			table.insert(tabs, entry)
@@ -1187,17 +1287,18 @@ function Library:CreateWindow(Config)
 
 			btn.MouseButton1Click:Connect(function()
 				for i, t in ipairs(tabs) do
-					if t  entry then
+					if t == entry then
 						select(i)
 						break
 					end
 				end
 			end)
 
-			if #tabs  1 then
+			if #tabs == 1 then
 				activeIndex = 1
 				page.Visible = true
 				label.TextColor3 = Library.Theme.Text
+				label:SetAttribute("ElysianTextRole", "Text")
 				relayout()
 			end
 
@@ -1265,17 +1366,15 @@ function Library:CreateWindow(Config)
 			Opts = Opts or {}
 			local ToggleObj: any = { Value = Opts.Default or false }
 
-			local hasKeybind = Opts.ShowKeybind  true or (Opts.Keybind ~= nil and Opts.Keybind ~= false)
+			local hasKeybind = Opts.ShowKeybind == true or (Opts.Keybind ~= nil and Opts.Keybind ~= false)
 			local defaultKey = Enum.KeyCode.Unknown
-			if typeof(Opts.Keybind)  "EnumItem" then defaultKey = Opts.Keybind end
+			if typeof(Opts.Keybind) == "EnumItem" then defaultKey = Opts.Keybind end
 			local KeyObj: any = nil
-			local binding = false
 			if hasKeybind then
 				KeyObj = { Value = defaultKey }
 				getgenv().Options[Flag .. "Keybind"] = KeyObj
 				-- Keybinds are saved as Enum options and restored through the same
 				-- schema check, so a stale key name is dropped rather than applied.
-				RegisterOption(Flag .. "Keybind", KeyObj, "enum")
 			end
 
 			local Row = Create("Frame", {
@@ -1314,10 +1413,22 @@ function Library:CreateWindow(Config)
 					if Opts.KeybindCallback then Opts.KeybindCallback(key) end
 				end
 
+				RegisterOption(Flag .. "Keybind", KeyObj, "enum")
 				BindBtn.MouseButton1Click:Connect(function()
-					binding = true
+					if Library._CancelBinding then Library._CancelBinding() end
 					Library.BindingKey = true
 					BindBtn.Text = "..."
+					Library._CancelBinding = function()
+						KeyObj:SetValue(KeyObj.Value)
+						Library.BindingKey = false
+						Library._BindingCapture, Library._CancelBinding = nil, nil
+					end
+					Library._BindingCapture = function(input)
+						local key = input.KeyCode == Enum.KeyCode.Escape and Enum.KeyCode.Unknown or input.KeyCode
+						Library.BindingKey = false
+						Library._BindingCapture, Library._CancelBinding = nil, nil
+						KeyObj:SetValue(key)
+					end
 				end)
 			end
 
@@ -1359,33 +1470,14 @@ function Library:CreateWindow(Config)
 
 			function ToggleObj:SetValue(v)
 				local nv = v and true or false
-				if self.Value  nv then return end
+				if self.Value == nv then return end
 				self.Value = nv
 				updateVisual()
 				if Opts.Callback then Opts.Callback(nv) end
 			end
 
 			if hasKeybind and KeyObj then
-				track(UserInputService.InputBegan:Connect(function(input, gameProcessed)
-					if binding then
-						if input.UserInputType  Enum.UserInputType.Keyboard then
-							if input.KeyCode  Enum.KeyCode.Escape then
-								KeyObj:SetValue(Enum.KeyCode.Unknown)
-							else
-								KeyObj:SetValue(input.KeyCode)
-							end
-							binding = false
-							Library.BindingKey = false
-						end
-						return
-					end
-					if Library.BindingKey or input.UserInputType ~= Enum.UserInputType.Keyboard then return end
-					if UserInputService:GetFocusedTextBox() then return end
-					if gameProcessed then return end
-					if KeyObj.Value ~= Enum.KeyCode.Unknown and input.KeyCode  KeyObj.Value then
-						ToggleObj:SetValue(not ToggleObj.Value)
-					end
-				end))
+				table.insert(Library._KeybindHandlers, { Key = KeyObj, Toggle = ToggleObj })
 			end
 
 			Btn.MouseButton1Click:Connect(function()
@@ -1450,7 +1542,7 @@ function Library:CreateWindow(Config)
 	-- 
 	-- GROUPBOX
 	-- 
-	local function CreateGroupbox(Title, Column, IconName)
+	local function CreateGroupbox(Title, Column, IconName, order)
 		local OrderCount = 0
 		local function NextOrder()
 			OrderCount += 1
@@ -1466,6 +1558,7 @@ function Library:CreateWindow(Config)
 			ClipsDescendants = true,
 			Parent = Column,
 			ZIndex = 2,
+			LayoutOrder = order or 0,
 		})
 		Corner(Box, currentRadius, "window")
 		DualStroke(Box, 0.5, 0.72)
@@ -1580,6 +1673,23 @@ function Library:CreateWindow(Config)
 		})
 		TrackIcon(PopIcon)
 
+		local floating
+		PopBtn.MouseButton1Click:Connect(function()
+			if floating then
+				Box.Parent = Column
+				Box.Size = UDim2.new(1, -2, 0, 0)
+				floating:Destroy()
+				floating = nil
+				PopIcon.Rotation = 0
+			else
+				local width = math.max(240, Box.AbsoluteSize.X)
+				floating = Create("Frame", { Name = "FloatingGroupbox", Size = UDim2.fromOffset(width, 0), AutomaticSize = Enum.AutomaticSize.Y, Position = UDim2.new(0.5, -width / 2, 0.3, 0), BackgroundTransparency = 1, Parent = FloatLayer })
+				Box.Size = UDim2.new(1, -2, 0, 0)
+				Box.Parent = floating
+				PopIcon.Rotation = 180
+			end
+		end)
+
 		Create("UIListLayout", {
 			Padding = UDim.new(0, 0),
 			SortOrder = Enum.SortOrder.LayoutOrder,
@@ -1623,6 +1733,7 @@ function Library:CreateWindow(Config)
 	}
 
 	function Window:AddTab(IconName)
+		IconName = tostring(IconName or "box")
 		local TabBtn = Create("TextButton", {
 			Size = UDim2.fromOffset(42, 42),
 			BackgroundColor3 = Library.Theme.Element,
@@ -1633,7 +1744,7 @@ function Library:CreateWindow(Config)
 		})
 		Corner(TabBtn, 10, "icon")
 		DualStroke(TabBtn, 0.4, 0.65)
-		TrackElementBg(TabBtn)
+		TrackElementBg(TabBtn, "Element")
 
 		local ICON_BASE = 22
 		local ICON_ZOOM = 26
@@ -1675,7 +1786,8 @@ function Library:CreateWindow(Config)
 		local TabPage = Create("Frame", {
 			Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, Parent = ContentHolder,
 		})
-		local function MakeColumn(xScale)
+		local columnOrder = {0, 0}
+		local function MakeColumn(xScale, index)
 			local Col = Create("ScrollingFrame", {
 				Size = UDim2.new(0.492, 0, 1, 0), Position = UDim2.new(xScale, 0, 0, 0),
 				BackgroundTransparency = 1, ScrollBarThickness = 2, ScrollBarImageColor3 = Library.Theme.Accent,
@@ -1684,19 +1796,25 @@ function Library:CreateWindow(Config)
 			Create("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder, Parent = Col })
 			return Col
 		end
-		local LeftCol, RightCol = MakeColumn(0), MakeColumn(0.508)
+		local LeftCol, RightCol = MakeColumn(0, 1), MakeColumn(0.508, 2)
+		local function nextLeft() columnOrder[1] += 1 return columnOrder[1] end
+		local function nextRight() columnOrder[2] += 1 return columnOrder[2] end
 
 		local function SelectTab()
+			if Window._ActivePage == TabPage and not (Library._IsLogViewerOpen and Library._IsLogViewerOpen()) then return end
+			Window._ActivePage = TabPage
 			if Library._PlayClickSound then pcall(Library._PlayClickSound) end
 			hideTooltip()
 
 			if Library._IsLogViewerOpen and Library._IsLogViewerOpen() and Library._SetLogViewerVisible then
 				Library._SetLogViewerVisible(false)
 			end
-			for _, t in pairs(Window.Tabs) do
-				t.Page.Visible = false
-				TweenService:Create(t.Btn, TI.Fade, { BackgroundTransparency = 0.50 }):Play()
-				if t._SetActive then t._SetActive(false) end
+			for _, t in ipairs(Window.Tabs) do
+				if t.Page.Visible or (t._IsActive and t._IsActive()) then
+					t.Page.Visible = false
+					TweenService:Create(t.Btn, TI.Fade, { BackgroundTransparency = 0.50 }):Play()
+					if t._SetActive then t._SetActive(false) end
+				end
 			end
 			TabPage.Visible = true
 			TweenService:Create(TabBtn, TI.Fade, { BackgroundTransparency = 0.35 }):Play()
@@ -1704,9 +1822,7 @@ function Library:CreateWindow(Config)
 			isActive = true
 			setIconZoom(true)
 			-- Bring the freshly selected tab into view inside the clipped strip.
-			pcall(function()
-				TabButtonsHolder:GetPropertyChangedSignal("CanvasPosition")
-			end)
+			-- The clipped tab strip scrolls independently of the content.
 		end
 		local function setActive(active)
 			isActive = active and true or false
@@ -1717,29 +1833,32 @@ function Library:CreateWindow(Config)
 			Btn = TabBtn, Page = TabPage, Icon = Icon, Name = displayName,
 			_SetActive = setActive, _IsActive = function() return isActive end,
 		})
-		if #Window.Tabs  1 then SelectTab() end
+		if #Window.Tabs == 1 then SelectTab() end
 
 		local Tab = {}
 		function Tab:AddLeftGroupbox(Title, IconName)
-			return CreateGroupbox(Title, LeftCol, IconName)
+			return CreateGroupbox(Title, LeftCol, IconName, nextLeft())
 		end
 		function Tab:AddRightGroupbox(Title, IconName)
-			return CreateGroupbox(Title, RightCol, IconName)
+			return CreateGroupbox(Title, RightCol, IconName, nextRight())
 		end
 		-- [4] Obsidian tabbox, available straight off a tab.
+		function Tab:AddLeftTabbox()
+			return ObsidianTabbox(LeftCol, nextLeft)
+		end
+		function Tab:AddRightTabbox()
+			return ObsidianTabbox(RightCol, nextRight)
+		end
 		function Tab:AddTabbox()
-			return ObsidianTabbox(LeftCol, (function()
-				local c = 0
-				return function() c += 1 return c end
-			end)())
+			return ObsidianTabbox(LeftCol, nextLeft)
 		end
 		return Tab
 	end
 
 	-- [5] Bell now uses the same press effect as the other top-bar buttons.
 	BellBtn.MouseButton1Click:Connect(function()
-		pressTopBtn(BellBtn, BellIcon, true)
 		if Library._ToggleLogViewer then Library._ToggleLogViewer() end
+		pressTopBtn(BellBtn, BellIcon, function() return LogViewerOpen end)
 	end)
 
 	pcall(function()
@@ -1757,23 +1876,78 @@ function Library:CreateWindow(Config)
 	Library._ApplyAllTheme = ApplyAllTheme
 
 	-- [3] Apply an autoloaded config once every tab and flag exists.
-	if Library.AutoloadConfig and Library.AutoloadConfig ~= "" then
+	if type(Library.AutoloadConfig) == "string" and Library.AutoloadConfig ~= "" then
 		task.defer(function()
-			Library:AutoloadConfig(Library.AutoloadConfig)
+			if not Library.Unloaded and Library.ScreenGui == ScreenGui then Library:LoadAutoloadConfig(Library.AutoloadConfig) end
 		end)
 	end
+
+	-- Window movement and resizing run only while a pointer is down.
+	local resize = Create("TextButton", {
+		Name = "ResizeHandle", Size = UDim2.fromOffset(20, 20),
+		Position = UDim2.new(1, -20, 1, -20), BackgroundTransparency = 1,
+		Text = "◢", TextSize = 15, TextColor3 = Library.Theme.SubText,
+		AutoButtonColor = false, ZIndex = 15, Parent = MasterContainer,
+	})
+	local dragMode, dragStart, startPos, startSize, touchInput
+	local function beginDrag(input, mode)
+		if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then return end
+		if mode == "resize" and isMinimized then return end
+		dragMode, dragStart = mode, input.Position
+		startPos, startSize = MasterContainer.Position, MasterContainer.Size
+		touchInput = input.UserInputType == Enum.UserInputType.Touch and input or nil
+	end
+	track(TitleOverlay.InputBegan:Connect(function(input) beginDrag(input, "move") end))
+	track(resize.InputBegan:Connect(function(input) beginDrag(input, "resize") end))
+	track(UserInputService.InputChanged:Connect(function(input)
+		if not dragMode then return end
+		if touchInput then
+			if input ~= touchInput then return end
+		elseif input.UserInputType ~= Enum.UserInputType.MouseMovement then return end
+		local delta = input.Position - dragStart
+		if dragMode == "move" then
+			MasterContainer.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X,
+				startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+		else
+			local camera = workspace.CurrentCamera
+			local viewport = camera and camera.ViewportSize or Vector2.new(1920, 1080)
+			local maxW, maxH = math.max(1, viewport.X), math.max(1, viewport.Y - 32)
+			local width = math.clamp(startSize.X.Offset + delta.X, math.min(360, maxW), maxW)
+			local height = math.clamp(startSize.Y.Offset + delta.Y, math.min(240, maxH), maxH)
+			MasterContainer.Size = UDim2.fromOffset(width, height)
+		end
+	end))
+	track(UserInputService.InputEnded:Connect(function(input)
+		if input == touchInput or (not touchInput and input.UserInputType == Enum.UserInputType.MouseButton1) then
+			dragMode, touchInput = nil, nil
+		end
+	end))
+	Library.SetUIVisible = function(selfOrVisible, visible)
+		if visible == nil then visible = selfOrVisible end
+		if Library.Unloaded then return end
+		ScreenGui.Enabled = visible == true
+		if Library._BlurEffect then Library._BlurEffect.Enabled = ScreenGui.Enabled end
+		hideTooltip()
+	end
+	Library.ToggleUI = function() Library.SetUIVisible(not ScreenGui.Enabled) end
+	track(UserInputService.InputBegan:Connect(function(input, processed)
+		if input.UserInputType ~= Enum.UserInputType.Keyboard then return end
+		if Library.BindingKey and Library._BindingCapture then
+			Library._BindingCapture(input)
+			return
+		end
+		if processed or UserInputService:GetFocusedTextBox() then return end
+		if input.KeyCode == Library.ToggleKey then Library.ToggleUI() end
+		for _, entry in ipairs(Library._KeybindHandlers) do
+			if entry.Key.Value ~= Enum.KeyCode.Unknown and input.KeyCode == entry.Key.Value then
+				entry.Toggle:SetValue(not entry.Toggle.Value)
+			end
+		end
+	end))
 
 	return Window, MasterContainer
 end
 
-do
-	local BaseCreateWindow = Library.CreateWindow
-	function Library:CreateWindow(Config)
-		local Window, MasterContainer = BaseCreateWindow(self, Config)
-		-- cursor / resize handling (unchanged shape) ...
-		return Window, MasterContainer
-	end
-end
 
 Library.Unload = function(self)
 	for _, conn in ipairs(self.Connections) do
@@ -1790,6 +1964,28 @@ Library.Unload = function(self)
 	if self.ScreenGui then
 		pcall(function() self.ScreenGui:Destroy() end)
 	end
+	self.ScreenGui = nil
+	self._BlurEffect = nil
+	self._ShowToast = nil
+	self._RefreshLogViewer = nil
+	self._ToggleLogViewer = nil
+	self._IsLogViewerOpen = nil
+	self._SetLogViewerVisible = nil
+	self.SetBackgroundImage = nil
+	for _, name in ipairs({ "IconImages", "OutlineStrokes", "BorderLines", "ShadowStrokes", "GlassBackgrounds", "GroupboxBackgrounds", "ElementBackgrounds", "DividerFrames", "TextObjects", "TabIcons", "RailFrames", "GroupboxLines", "TitleOverlays", "ElementCorners", "WindowCorners", "IconCorners" }) do table.clear(self[name]) end
+	if self.GroupboxHeaders then table.clear(self.GroupboxHeaders) end
+	for flag, entry in pairs(self.Registry.Toggles) do
+		if getgenv().Toggles[flag] == entry.Obj then getgenv().Toggles[flag] = nil end
+	end
+	for flag, entry in pairs(self.Registry.Options) do
+		if getgenv().Options[flag] == entry.Obj then getgenv().Options[flag] = nil end
+	end
+	self.Registry = { Toggles = {}, Options = {} }
+	self._PendingConfig = nil
+	self.BindingKey = false
+	self._BindingCapture, self._CancelBinding, self._KeybindHandlers = nil, nil, nil
+	self.SetUIVisible = function() end
+	self.ToggleUI = function() end
 	self.Unloaded = true
 end
 
