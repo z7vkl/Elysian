@@ -265,9 +265,13 @@ local function ApplyOutline()
 end
 
 local function ApplySeparators()
-	for _, lbl in ipairs(Library.SeparatorLabels or {}) do
-		if lbl and lbl.Parent then
-			lbl.TextColor3 = Library.Theme.Element
+	for _, sep in ipairs(Library.SeparatorLabels or {}) do
+		if sep and sep.Parent then
+			if sep:IsA("TextLabel") then
+				sep.TextColor3 = Library.Theme.Element
+			elseif sep:IsA("GuiObject") then
+				sep.BackgroundColor3 = Library.Theme.Border
+			end
 		end
 	end
 end
@@ -557,23 +561,24 @@ function Library:CreateWindow(Config)
 	TrackText(TitleLabel)
 	TitleLabel.Font = Enum.Font.GothamBold
 
-	local SepLeft = Create("TextLabel", {
-		Size = UDim2.fromOffset(10, 42), Position = UDim2.new(0, 146, 0.5, -21),
-		BackgroundTransparency = 1, Text = "|", TextSize = 16,
-		TextColor3 = Library.Theme.Element,
-		TextTransparency = 0.28,
+	-- Thin vertical wall lines (not blocky "|") — tabs clip/fade past them
+	local SepLeft = Create("Frame", {
+		Name = "SepLeft",
+		Size = UDim2.fromOffset(1, 22),
+		Position = UDim2.new(0, 148, 0.5, -11),
+		BackgroundColor3 = Library.Theme.Border,
+		BackgroundTransparency = 0.35,
+		BorderSizePixel = 0,
 		ZIndex = 25,
 		Parent = TopBar,
 	})
-	SepLeft.Font = Enum.Font.GothamBold
-	-- Keep | color synced to hub-name (TitleOverlay) background
 	Library.SeparatorLabels = Library.SeparatorLabels or {}
 	table.insert(Library.SeparatorLabels, SepLeft)
 
 	local TabButtonsHolder = Create("ScrollingFrame", {
 		Name = "TabButtonsHolder",
-		Size = UDim2.new(1, -290, 0, 48),
-		Position = UDim2.new(0, 156, 0.5, -24),
+		Size = UDim2.new(1, -262, 0, 48),
+		Position = UDim2.new(0, 152, 0.5, -24),
 		BackgroundTransparency = 1,
 		ScrollBarThickness = 0,
 		CanvasSize = UDim2.new(0, 0, 0, 0),
@@ -654,22 +659,53 @@ function Library:CreateWindow(Config)
 	task.defer(updateTabScrollBar)
 
 	
-	local SepRight = Create("TextLabel", {
-		Size = UDim2.fromOffset(10, 42), Position = UDim2.new(1, -114, 0.5, -21),
-		BackgroundTransparency = 1, Text = "|", TextSize = 16,
-		TextColor3 = Library.Theme.Element,
-		TextTransparency = 0.28,
+	local SepRight = Create("Frame", {
+		Name = "SepRight",
+		Size = UDim2.fromOffset(1, 22),
+		Position = UDim2.new(1, -108, 0.5, -11),
+		BackgroundColor3 = Library.Theme.Border,
+		BackgroundTransparency = 0.35,
+		BorderSizePixel = 0,
 		ZIndex = 25,
 		Parent = TopBar,
 	})
-	SepRight.Font = Enum.Font.GothamBold
 	Library.SeparatorLabels = Library.SeparatorLabels or {}
 	table.insert(Library.SeparatorLabels, SepRight)
 
-	-- Solid cover strips so scrolling tab icons cannot draw past the | separators
+	-- Edge fade masks so icons smoothly disappear when scrolling past the wall lines
+	local function makeTabEdgeFade(name, side)
+		local fade = Create("Frame", {
+			Name = name,
+			Size = UDim2.new(0, 14, 1, 0),
+			Position = side == "left" and UDim2.fromOffset(0, 0) or UDim2.new(1, -14, 0, 0),
+			BackgroundColor3 = Color3.new(0, 0, 0),
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			ZIndex = 12,
+			Parent = TabButtonsHolder,
+		})
+		local grad = Create("UIGradient", {
+			Rotation = side == "left" and 0 or 180,
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0),
+				NumberSequenceKeypoint.new(0.55, 0.55),
+				NumberSequenceKeypoint.new(1, 1),
+			}),
+			Parent = fade,
+		})
+		-- Soft dark veil that only shows while content is under the edge
+		fade.BackgroundTransparency = 0.55
+		fade.BackgroundColor3 = Library.Theme.Main
+		table.insert(Library.GlassBackgrounds, fade)
+		return fade
+	end
+	makeTabEdgeFade("LeftTabFade", "left")
+	makeTabEdgeFade("RightTabFade", "right")
+
+	-- Cover strips keep title / right controls above the tab strip
 	local LeftTabCover = Create("Frame", {
 		Name = "LeftTabCover",
-		Size = UDim2.fromOffset(156, 56),
+		Size = UDim2.fromOffset(152, 56),
 		Position = UDim2.fromOffset(0, 0),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
@@ -679,8 +715,8 @@ function Library:CreateWindow(Config)
 	})
 	local RightTabCover = Create("Frame", {
 		Name = "RightTabCover",
-		Size = UDim2.new(0, 118, 1, 0),
-		Position = UDim2.new(1, -118, 0, 0),
+		Size = UDim2.new(0, 110, 1, 0),
+		Position = UDim2.new(1, -110, 0, 0),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		ZIndex = 15,
@@ -826,7 +862,7 @@ function Library:CreateWindow(Config)
 	end)
 
 	
-	TabButtonsHolder.Size = UDim2.new(1, -290, 0, 48)
+	TabButtonsHolder.Size = UDim2.new(1, -262, 0, 48)
 
 	local BodyFrame = Create("Frame", {
 		Name = "BodyFrame", Size = UDim2.new(1, 0, 1, -62), Position = UDim2.fromOffset(0, 62),
@@ -1574,27 +1610,27 @@ function Library:CreateWindow(Config)
 			})
 			Corner(Btn, 4, "element") Stroke(Btn, 0.55)
 
-			local Check = Create("TextLabel", {
-				Size = UDim2.fromScale(1, 1),
+			local Check = Create("ImageLabel", {
+				Size = UDim2.fromOffset(14, 14),
+				Position = UDim2.fromOffset(3, 3),
 				BackgroundTransparency = 1,
-				Text = "",
-				TextSize = 14,
-				Font = Enum.Font.GothamBold,
-				TextColor3 = Library.Theme.Text,
+				Image = Lucide("check"),
+				ImageTransparency = 1,
+				ScaleType = Enum.ScaleType.Fit,
 				Parent = Btn,
 			})
-			TrackText(Check)
+			TrackIcon(Check)
 
 			local function updateVisual()
 				if ToggleObj.Value then
 					Btn.BackgroundColor3 = Library.Theme.Accent
 					Btn.BackgroundTransparency = 0.05
-					Check.Text = "âœ“"
-					Check.TextColor3 = Library.Theme.Text
+					Check.ImageTransparency = 0
+					Check.ImageColor3 = Library.Theme.Text
 				else
 					Btn.BackgroundColor3 = Library.Theme.Card
 					Btn.BackgroundTransparency = 0.25
-					Check.Text = ""
+					Check.ImageTransparency = 1
 				end
 			end
 
@@ -1835,27 +1871,28 @@ function Library:CreateWindow(Config)
 					})
 					Corner(CheckBox, 4)
 					Stroke(CheckBox, 0.55)
-					local CheckMark = Create("TextLabel", {
-						Size = UDim2.fromScale(1, 1),
+					local CheckMark = Create("ImageLabel", {
+						Size = UDim2.fromOffset(12, 12),
+						Position = UDim2.fromOffset(2, 2),
 						BackgroundTransparency = 1,
-						Text = "",
-						TextSize = 12,
-						Font = Enum.Font.GothamBold,
-						TextColor3 = Library.Theme.Text,
+						Image = Lucide("check"),
+						ImageTransparency = 1,
+						ScaleType = Enum.ScaleType.Fit,
 						Parent = CheckBox,
 					})
-					TrackText(CheckMark)
+					TrackIcon(CheckMark)
 
 					local function updateCheck()
 						local selected = (DropObj.Value == v)
 						if selected then
 							CheckBox.BackgroundColor3 = Library.Theme.Accent
 							CheckBox.BackgroundTransparency = 0.05
-							CheckMark.Text = "âœ“"
+							CheckMark.ImageTransparency = 0
+							CheckMark.ImageColor3 = Library.Theme.Text
 						else
 							CheckBox.BackgroundColor3 = Library.Theme.Card
 							CheckBox.BackgroundTransparency = 0.2
-							CheckMark.Text = ""
+							CheckMark.ImageTransparency = 1
 						end
 					end
 					updateCheck()
@@ -2285,8 +2322,8 @@ function Library:CreateWindow(Config)
 
 		
 		function Group:AddTabbox()
-			-- Obsidian-style tabbox: equal-width tab buttons that reflow with count,
-			-- shared body, corner radius adjusted per active tab edges.
+			-- Equal-width tab buttons that stay inside the holder and adapt to corner radius.
+			local holderRadius = math.max(0, math.floor((Library.CornerRadius or 10) * 0.55 + 0.5))
 			local TabboxHolder = Create("Frame", {
 				Size = UDim2.new(1, 0, 0, 0),
 				AutomaticSize = Enum.AutomaticSize.Y,
@@ -2304,17 +2341,25 @@ function Library:CreateWindow(Config)
 
 			local TabBtnRow = Create("Frame", {
 				Name = "TabboxButtons",
-				Size = UDim2.new(1, 0, 0, 30),
+				Size = UDim2.new(1, 0, 0, 34),
 				BackgroundTransparency = 1,
 				BorderSizePixel = 0,
+				ClipsDescendants = true,
 				ZIndex = 3,
 				Parent = TabboxHolder,
+			})
+			Create("UIPadding", {
+				PaddingLeft = UDim.new(0, 5),
+				PaddingRight = UDim.new(0, 5),
+				PaddingTop = UDim.new(0, 5),
+				PaddingBottom = UDim.new(0, 3),
+				Parent = TabBtnRow,
 			})
 			local TabBtnLayout = Create("UIListLayout", {
 				FillDirection = Enum.FillDirection.Horizontal,
 				HorizontalAlignment = Enum.HorizontalAlignment.Left,
 				VerticalAlignment = Enum.VerticalAlignment.Center,
-				Padding = UDim.new(0, 0),
+				Padding = UDim.new(0, 4),
 				SortOrder = Enum.SortOrder.LayoutOrder,
 				Parent = TabBtnRow,
 			})
@@ -2323,14 +2368,14 @@ function Library:CreateWindow(Config)
 				Name = "TabboxContent",
 				Size = UDim2.new(1, 0, 0, 0),
 				AutomaticSize = Enum.AutomaticSize.Y,
-				Position = UDim2.fromOffset(0, 30),
+				Position = UDim2.fromOffset(0, 34),
 				BackgroundTransparency = 1,
 				BorderSizePixel = 0,
 				ZIndex = 3,
 				Parent = TabboxHolder,
 			})
 			Create("UIPadding", {
-				PaddingTop = UDim.new(0, 8),
+				PaddingTop = UDim.new(0, 6),
 				PaddingBottom = UDim.new(0, 10),
 				PaddingLeft = UDim.new(0, 10),
 				PaddingRight = UDim.new(0, 10),
@@ -2344,32 +2389,25 @@ function Library:CreateWindow(Config)
 			local function reflowTabButtons()
 				local n = #tabs
 				if n <= 0 then return end
-				-- Equal ratio for any count (Obsidian HorizontalFlex Fill behaviour)
-				local each = 1 / n
+				-- Equal width inside padded row; UIPadding already shrinks available space
+				local gap = 4
+				local totalGap = gap * math.max(0, n - 1)
+				local eachOffset = n > 0 and -(totalGap / n) or 0
 				for i, t in ipairs(tabs) do
-					t.Btn.Size = UDim2.new(each, 0, 1, 0)
+					t.Btn.Size = UDim2.new(1 / n, eachOffset, 1, 0)
 					t.Btn.LayoutOrder = i
-					-- Soft divider between tabs
 					if t.Divider then
-						t.Divider.Visible = (i < n)
+						t.Divider.Visible = false
 					end
 				end
 			end
 
 			local function updateCorners()
 				local n = #tabs
-				local radius = math.max(0, math.floor((Library.CornerRadius or 10) * 0.55 + 0.5))
+				local radius = math.max(0, math.floor((Library.CornerRadius or 10) * 0.45 + 0.5))
 				for i, t in ipairs(tabs) do
 					if t.BtnCorner then
-						-- Only outer top corners are rounded; inner seams stay square
-						local tl = (i == 1) and radius or 0
-						local tr = (i == n) and radius or 0
-						-- UICorner is uniform; approximate with full radius only when single tab
-						if n == 1 then
-							t.BtnCorner.CornerRadius = UDim.new(0, radius)
-						else
-							t.BtnCorner.CornerRadius = UDim.new(0, 0)
-						end
+						t.BtnCorner.CornerRadius = UDim.new(0, radius)
 					end
 				end
 			end
@@ -2395,27 +2433,30 @@ function Library:CreateWindow(Config)
 				})
 
 				local btn = Create("TextButton", {
-					Size = UDim2.new(1, 0, 1, 0),
+					Size = UDim2.new(0.5, -2, 1, 0),
 					BackgroundColor3 = Library.Theme.Element,
 					BackgroundTransparency = 0.55,
 					Text = tostring(name),
 					TextSize = 12,
 					AutoButtonColor = false,
 					BorderSizePixel = 0,
+					ClipsDescendants = true,
 					ZIndex = 4,
 					Parent = TabBtnRow,
 				})
 				TrackText(btn)
 				TrackElementBg(btn)
-				local btnCorner = Corner(btn, 0, "element")
+				local btnRadius = math.max(0, math.floor((Library.CornerRadius or 10) * 0.45 + 0.5))
+				local btnCorner = Corner(btn, btnRadius, "element")
 
-				-- Thin right divider (hidden on last tab via reflow)
+				-- Divider kept for compatibility; reflow hides it (gaps handle separation)
 				local divider = Create("Frame", {
-					Size = UDim2.new(0, 1, 0.6, 0),
-					Position = UDim2.new(1, -1, 0.2, 0),
+					Size = UDim2.new(0, 1, 0.55, 0),
+					Position = UDim2.new(1, -1, 0.225, 0),
 					BackgroundColor3 = Library.Theme.Border,
-					BackgroundTransparency = 0.35,
+					BackgroundTransparency = 0.5,
 					BorderSizePixel = 0,
+					Visible = false,
 					ZIndex = 5,
 					Parent = btn,
 				})
@@ -2515,26 +2556,27 @@ function Library:CreateWindow(Config)
 			})
 			Corner(Btn, 4) Stroke(Btn, 0.55)
 
-			local Check = Create("TextLabel", {
-				Size = UDim2.fromScale(1, 1),
+			local Check = Create("ImageLabel", {
+				Size = UDim2.fromOffset(14, 14),
+				Position = UDim2.fromOffset(3, 3),
 				BackgroundTransparency = 1,
-				Text = "",
-				TextSize = 14,
-				Font = Enum.Font.GothamBold,
-				TextColor3 = Library.Theme.Text,
+				Image = Lucide("check"),
+				ImageTransparency = 1,
+				ScaleType = Enum.ScaleType.Fit,
 				Parent = Btn,
 			})
-			TrackText(Check)
+			TrackIcon(Check)
 
 			local function updateVisual()
 				if ToggleObj.Value then
 					Btn.BackgroundColor3 = Library.Theme.Accent
 					Btn.BackgroundTransparency = 0.05
-					Check.Text = "âœ“"
+					Check.ImageTransparency = 0
+					Check.ImageColor3 = Library.Theme.Text
 				else
 					Btn.BackgroundColor3 = Library.Theme.Card
 					Btn.BackgroundTransparency = 0.25
-					Check.Text = ""
+					Check.ImageTransparency = 1
 				end
 			end
 
