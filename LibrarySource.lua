@@ -672,36 +672,6 @@ function Library:CreateWindow(Config)
 	Library.SeparatorLabels = Library.SeparatorLabels or {}
 	table.insert(Library.SeparatorLabels, SepRight)
 
-	-- Edge fade masks so icons smoothly disappear when scrolling past the wall lines
-	local function makeTabEdgeFade(name, side)
-		local fade = Create("Frame", {
-			Name = name,
-			Size = UDim2.new(0, 14, 1, 0),
-			Position = side == "left" and UDim2.fromOffset(0, 0) or UDim2.new(1, -14, 0, 0),
-			BackgroundColor3 = Color3.new(0, 0, 0),
-			BackgroundTransparency = 1,
-			BorderSizePixel = 0,
-			ZIndex = 12,
-			Parent = TabButtonsHolder,
-		})
-		local grad = Create("UIGradient", {
-			Rotation = side == "left" and 0 or 180,
-			Transparency = NumberSequence.new({
-				NumberSequenceKeypoint.new(0, 0),
-				NumberSequenceKeypoint.new(0.55, 0.55),
-				NumberSequenceKeypoint.new(1, 1),
-			}),
-			Parent = fade,
-		})
-		-- Soft dark veil that only shows while content is under the edge
-		fade.BackgroundTransparency = 0.55
-		fade.BackgroundColor3 = Library.Theme.Main
-		table.insert(Library.GlassBackgrounds, fade)
-		return fade
-	end
-	makeTabEdgeFade("LeftTabFade", "left")
-	makeTabEdgeFade("RightTabFade", "right")
-
 	-- Cover strips keep title / right controls above the tab strip
 	local LeftTabCover = Create("Frame", {
 		Name = "LeftTabCover",
