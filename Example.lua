@@ -1,4 +1,8 @@
-local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/z7vkl/Elysian/refs/heads/main/Elylib.lua"))()
+-- Upload the updated sourcelib.lua to your repository first.
+local source = game:HttpGet("https://raw.githubusercontent.com/z7vkl/Elysian/refs/heads/main/Library_Source.lua")
+local chunk, err = loadstring(source)
+assert(chunk, err)
+local Library = chunk()
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -240,6 +244,14 @@ ColoursBox:AddColorPicker("FontColour", {
 		end
 	end,
 })
+
+-- Default ESP
+local DefaultEsp = VisualTab:AddLeftGroupbox("Default ESP", "eye")
+local EspTabs = DefaultEsp:AddTabbox()
+local Test1 = EspTabs:AddTab("Test 1")
+Test1:AddLabel("Test 1")
+local Test2 = EspTabs:AddTab("Test 2")
+Test2:AddLabel("Test 2")
 
 ---------------------------------------------------------------------------
 -- TAB 3 — Settings
