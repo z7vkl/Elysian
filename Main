@@ -66,8 +66,8 @@ local Library = {
 	DragSmoothness = 0.12,
 	Theme = {
 		
-		Main = Color3.fromRGB(8, 8, 12),
-		TopBar = Color3.fromRGB(14, 14, 20),
+		Main = Color3.fromRGB(7, 7, 11),
+		TopBar = Color3.fromRGB(12, 12, 18),
 		Card = Color3.fromRGB(14, 14, 20),
 		Element = Color3.fromRGB(28, 28, 36),
 		Border = Color3.fromRGB(80, 80, 95),
@@ -255,7 +255,7 @@ local function ApplyOutline()
 			local darker = Library.Theme.Border
 			if f:GetAttribute("ElysianDarkBorder") then
 				local h, s, v = darker:ToHSV()
-				darker = Color3.fromHSV(h, s, math.clamp(v * 0.35, 0, 1))
+				darker = Color3.fromHSV(h, s, math.clamp(v * 0.28, 0, 1))
 			end
 			f.BackgroundColor3 = darker
 		end
@@ -525,7 +525,7 @@ function Library:CreateWindow(Config)
 		Size = UDim2.fromOffset(142, 42),
 		Position = UDim2.new(0, 0, 0.5, -21),
 		BackgroundColor3 = Library.Theme.Main,
-		BackgroundTransparency = 0.08,
+		BackgroundTransparency = 0.40,
 		BorderSizePixel = 0,
 		ZIndex = 20,
 		Parent = TopBar,
@@ -829,7 +829,7 @@ function Library:CreateWindow(Config)
 
 	local BodyFrame = Create("Frame", {
 		Name = "BodyFrame", Size = UDim2.new(1, 0, 1, -62), Position = UDim2.fromOffset(0, 62),
-		BackgroundColor3 = Library.Theme.Main, BackgroundTransparency = 0.08,
+		BackgroundColor3 = Library.Theme.Main, BackgroundTransparency = 0.40,
 		BorderSizePixel = 0, ClipsDescendants = true, Parent = MasterContainer,
 	})
 	local BodyFrameCorner = Corner(BodyFrame, Library.CornerRadius or 15, "window")
@@ -957,7 +957,7 @@ function Library:CreateWindow(Config)
 		Size = UDim2.new(1, -108, 1, 0),
 		Position = UDim2.fromOffset(0, 0),
 		BackgroundColor3 = Library.Theme.Main,
-		BackgroundTransparency = 0.08,
+		BackgroundTransparency = 0.40,
 		Text = "",
 		PlaceholderText = "Search...",
 		TextSize = 13,
@@ -981,7 +981,7 @@ function Library:CreateWindow(Config)
 		Size = UDim2.fromOffset(96, 36),
 		Position = UDim2.new(1, -96, 0, 0),
 		BackgroundColor3 = Library.Theme.Main,
-		BackgroundTransparency = 0.08,
+		BackgroundTransparency = 0.40,
 		Text = "Clear All",
 		TextSize = 13,
 		AutoButtonColor = false,
@@ -1010,7 +1010,7 @@ function Library:CreateWindow(Config)
 					Size = UDim2.new(1, -4, 0, 0),
 					AutomaticSize = Enum.AutomaticSize.Y,
 					BackgroundColor3 = Library.Theme.Main,
-					BackgroundTransparency = 0.08,
+					BackgroundTransparency = 0.40,
 					LayoutOrder = (#list - i + 1),
 					ZIndex = 13,
 					Parent = NotifyScroll,
@@ -1211,16 +1211,19 @@ function Library:CreateWindow(Config)
 		end
 
 		local appearTime = os.date("%H:%M:%S")
+		local cardWidth = 300
 
 		local Card = Create("Frame", {
-			Size = UDim2.new(1, 0, 0, 0),
+			Size = UDim2.new(0, cardWidth, 0, 0),
 			AutomaticSize = Enum.AutomaticSize.Y,
 			Position = UDim2.fromOffset(310, 0),
 			BackgroundColor3 = Library.Theme.Main,
-			BackgroundTransparency = 0.08,
+			BackgroundTransparency = 0.40,
+			ClipsDescendants = true,
 			Parent = NotifHolder,
 		})
-		Corner(Card, 8) Stroke(Card, 0.4)
+		Corner(Card, 8)
+		Stroke(Card, 0.35)
 
 		local NotifyTweenInfo = TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 		TweenService:Create(Card, NotifyTweenInfo, {
@@ -1229,28 +1232,42 @@ function Library:CreateWindow(Config)
 
 		Create("UIPadding", {
 			PaddingTop = UDim.new(0, 10),
-			PaddingBottom = UDim.new(0, 12),
-			PaddingLeft = UDim.new(0, 10),
-			PaddingRight = UDim.new(0, 10),
+			PaddingBottom = UDim.new(0, 10),
+			PaddingLeft = UDim.new(0, 12),
+			PaddingRight = UDim.new(0, 12),
+			Parent = Card,
+		})
+		local layout = Create("UIListLayout", {
+			Padding = UDim.new(0, 6),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			FillDirection = Enum.FillDirection.Vertical,
+			Parent = Card,
+		})
+
+		local HeaderRow = Create("Frame", {
+			Size = UDim2.new(1, 0, 0, 18),
+			BackgroundTransparency = 1,
+			LayoutOrder = 1,
+			ZIndex = 2,
 			Parent = Card,
 		})
 
 		local contentX = 0
 		if icon and icon ~= "" then
 			local IconLbl = Create("ImageLabel", {
-				Size = UDim2.fromOffset(20, 20),
+				Size = UDim2.fromOffset(18, 18),
 				Position = UDim2.fromOffset(0, 0),
 				BackgroundTransparency = 1,
 				Image = icon,
 				ZIndex = 2,
-				Parent = Card,
+				Parent = HeaderRow,
 			})
 			TrackIcon(IconLbl)
-			contentX = 28
+			contentX = 24
 		end
 
 		local T = Create("TextLabel", {
-			Size = UDim2.new(1, -contentX - 70, 0, 18),
+			Size = UDim2.new(1, -contentX - 70, 1, 0),
 			Position = UDim2.fromOffset(contentX, 0),
 			BackgroundTransparency = 1,
 			Text = tostring(title),
@@ -1258,7 +1275,7 @@ function Library:CreateWindow(Config)
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextTruncate = Enum.TextTruncate.AtEnd,
 			ZIndex = 2,
-			Parent = Card,
+			Parent = HeaderRow,
 		})
 		TrackText(T)
 		T.Font = Enum.Font.GothamBold
@@ -1272,16 +1289,32 @@ function Library:CreateWindow(Config)
 			Font = Enum.Font.GothamBold,
 			TextXAlignment = Enum.TextXAlignment.Right,
 			ZIndex = 2,
-			Parent = Card,
+			Parent = HeaderRow,
 		})
 		TrackText(TimerLbl)
 		TimerLbl.Font = Enum.Font.GothamBold
 		TimerLbl.TextColor3 = Library.Theme.SubText
 
+		local textWidth = cardWidth - 24
+		local textBounds = Vector2.new(textWidth, 2000)
+		local okBounds, bounds = pcall(function()
+			return game:GetService("TextService"):GetTextSize(
+				tostring(content),
+				13,
+				Library.Theme.Font or Enum.Font.Gotham,
+				textBounds
+			)
+		end)
+		local contentHeight = 16
+		if okBounds and bounds then
+			contentHeight = math.max(16, math.ceil(bounds.Y) + 2)
+		else
+			local lines = math.max(1, math.ceil(#tostring(content) / 36))
+			contentHeight = lines * 16
+		end
+
 		local L = Create("TextLabel", {
-			Size = UDim2.new(1, -contentX, 0, 0),
-			AutomaticSize = Enum.AutomaticSize.Y,
-			Position = UDim2.fromOffset(contentX, 22),
+			Size = UDim2.new(1, 0, 0, contentHeight),
 			BackgroundTransparency = 1,
 			Text = tostring(content),
 			TextSize = 13,
@@ -1289,25 +1322,27 @@ function Library:CreateWindow(Config)
 			TextWrapped = true,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextYAlignment = Enum.TextYAlignment.Top,
+			LayoutOrder = 2,
 			ZIndex = 2,
 			Parent = Card,
 		})
 		TrackText(L)
 
-		local Spacer = Create("Frame", {
-			Size = UDim2.new(1, 0, 0, 10),
+		local BarRow = Create("Frame", {
+			Size = UDim2.new(1, 0, 0, 4),
 			BackgroundTransparency = 1,
-			ZIndex = 1,
+			LayoutOrder = 3,
+			ZIndex = 2,
 			Parent = Card,
 		})
 		local BarBg = Create("Frame", {
 			Size = UDim2.new(1, 0, 0, 3),
-			Position = UDim2.new(0, 0, 1, -3),
+			Position = UDim2.new(0, 0, 0.5, -1),
 			BackgroundColor3 = Library.Theme.Element,
 			BackgroundTransparency = 0.35,
 			BorderSizePixel = 0,
 			ZIndex = 2,
-			Parent = Card,
+			Parent = BarRow,
 		})
 		Corner(BarBg, 2)
 		local BarFill = Create("Frame", {
@@ -1579,13 +1614,13 @@ function Library:CreateWindow(Config)
 			local Btn = Create("TextButton", {
 				Size = UDim2.fromOffset(20, 20),
 				Position = UDim2.new(1, -22, 0.5, -10),
-				BackgroundColor3 = Library.Theme.Card,
-				BackgroundTransparency = 0.25,
+				BackgroundColor3 = Library.Theme.Element,
+				BackgroundTransparency = 0.35,
 				Text = "",
 				AutoButtonColor = false,
 				Parent = Row,
 			})
-			Corner(Btn, 4, "element") Stroke(Btn, 0.55)
+			Corner(Btn, 4, "element") Stroke(Btn, 0.45)
 
 			local Check = Create("ImageLabel", {
 				Size = UDim2.fromOffset(14, 14),
@@ -1599,14 +1634,12 @@ function Library:CreateWindow(Config)
 			TrackIcon(Check)
 
 			local function updateVisual()
+				Btn.BackgroundColor3 = Library.Theme.Element
+				Btn.BackgroundTransparency = 0.35
 				if ToggleObj.Value then
-					Btn.BackgroundColor3 = Library.Theme.Accent
-					Btn.BackgroundTransparency = 0.05
 					Check.ImageTransparency = 0
-					Check.ImageColor3 = Library.Theme.Text
+					Check.ImageColor3 = Library.Theme.Accent
 				else
-					Btn.BackgroundColor3 = Library.Theme.Card
-					Btn.BackgroundTransparency = 0.25
 					Check.ImageTransparency = 1
 				end
 			end
@@ -2330,7 +2363,7 @@ function Library:CreateWindow(Config)
 				Size = UDim2.new(1, 0, 0, 0),
 				AutomaticSize = Enum.AutomaticSize.Y,
 				BackgroundColor3 = Library.Theme.Card,
-				BackgroundTransparency = 0.22,
+				BackgroundTransparency = 0.40,
 				BorderSizePixel = 0,
 				ClipsDescendants = false,
 				LayoutOrder = NextOrder(),
@@ -2548,13 +2581,13 @@ function Library:CreateWindow(Config)
 			local Btn = Create("TextButton", {
 				Size = UDim2.fromOffset(20, 20),
 				Position = UDim2.new(1, -22, 0.5, -10),
-				BackgroundColor3 = Library.Theme.Card,
-				BackgroundTransparency = 0.25,
+				BackgroundColor3 = Library.Theme.Element,
+				BackgroundTransparency = 0.35,
 				Text = "",
 				AutoButtonColor = false,
 				Parent = Row,
 			})
-			Corner(Btn, 4) Stroke(Btn, 0.55)
+			Corner(Btn, 4, "element") Stroke(Btn, 0.45)
 
 			local Check = Create("ImageLabel", {
 				Size = UDim2.fromOffset(14, 14),
@@ -2568,14 +2601,12 @@ function Library:CreateWindow(Config)
 			TrackIcon(Check)
 
 			local function updateVisual()
+				Btn.BackgroundColor3 = Library.Theme.Element
+				Btn.BackgroundTransparency = 0.35
 				if ToggleObj.Value then
-					Btn.BackgroundColor3 = Library.Theme.Accent
-					Btn.BackgroundTransparency = 0.05
 					Check.ImageTransparency = 0
-					Check.ImageColor3 = Library.Theme.Text
+					Check.ImageColor3 = Library.Theme.Accent
 				else
-					Btn.BackgroundColor3 = Library.Theme.Card
-					Btn.BackgroundTransparency = 0.25
 					Check.ImageTransparency = 1
 				end
 			end
@@ -2673,17 +2704,37 @@ function Library:CreateWindow(Config)
 
 		local currentRadius = Library.CornerRadius or 15
 		local Box = Create("Frame", {
-			Size = UDim2.new(1, -6, 0, 0),
+			Size = UDim2.new(1, 0, 0, 0),
 			AutomaticSize = Enum.AutomaticSize.Y,
-			BackgroundColor3 = Library.Theme.Card,
-			BackgroundTransparency = 0.22,
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
 			ClipsDescendants = false,
 			Parent = Column,
 			ZIndex = 2,
 		})
-		Corner(Box, currentRadius, "window")
-		DualStroke(Box, 0.28, 0.55)
-		TrackGroupboxBg(Box)
+		Create("UIPadding", {
+			PaddingLeft = UDim.new(0, 5),
+			PaddingRight = UDim.new(0, 5),
+			PaddingTop = UDim.new(0, 4),
+			PaddingBottom = UDim.new(0, 4),
+			Parent = Box,
+		})
+		local BoxInner = Create("Frame", {
+			Name = "GroupboxInner",
+			Size = UDim2.new(1, 0, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			BackgroundColor3 = Library.Theme.Card,
+			BackgroundTransparency = 0.40,
+			BorderSizePixel = 0,
+			ClipsDescendants = false,
+			Parent = Box,
+			ZIndex = 2,
+		})
+		Corner(BoxInner, currentRadius, "window")
+		local gbOutline = Stroke(BoxInner, 0.12)
+		gbOutline.Thickness = 1.25
+		ShadowStroke(BoxInner, 0.50)
+		TrackGroupboxBg(BoxInner)
 
 		local Header = Create("Frame", {
 			Name = "GroupboxHeader",
@@ -2692,18 +2743,18 @@ function Library:CreateWindow(Config)
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
 			LayoutOrder = 0,
-			Parent = Box,
+			Parent = BoxInner,
 			ZIndex = 3,
 		})
 		TrackGroupboxHeader(Header)
 		local HeaderBottomLine = Create("Frame", {
-			Size = UDim2.new(1, 0, 0, 1),
-			Position = UDim2.new(0, 0, 1, -1),
+			Size = UDim2.new(1, -12, 0, 1),
+			Position = UDim2.new(0, 6, 1, -1),
 			BackgroundColor3 = (function()
 				local h, s, v = Library.Theme.Border:ToHSV()
-				return Color3.fromHSV(h, s, math.clamp(v * 0.35, 0, 1))
+				return Color3.fromHSV(h, s, math.clamp(v * 0.22, 0, 1))
 			end)(),
-			BackgroundTransparency = 0.05,
+			BackgroundTransparency = 0,
 			BorderSizePixel = 0,
 			ZIndex = 4,
 			Parent = Header,
@@ -2807,7 +2858,7 @@ function Library:CreateWindow(Config)
 		Create("UIListLayout", {
 			Padding = UDim.new(0, 0),
 			SortOrder = Enum.SortOrder.LayoutOrder,
-			Parent = Box,
+			Parent = BoxInner,
 		})
 		Header.LayoutOrder = NextOrder()
 
@@ -2818,7 +2869,7 @@ function Library:CreateWindow(Config)
 			BackgroundTransparency = 1,
 			LayoutOrder = NextOrder(),
 			Visible = true,
-			Parent = Box,
+			Parent = BoxInner,
 		})
 		Create("UIPadding", {
 			PaddingTop = UDim.new(0, 10),
@@ -2842,7 +2893,7 @@ function Library:CreateWindow(Config)
 		local function dock()
 			popped = false
 			Box.Parent = homeParent
-			Box.Size = UDim2.new(1, -6, 0, 0)
+			Box.Size = UDim2.new(1, 0, 0, 0)
 			Box.Position = UDim2.new(0, 0, 0, 0)
 			Box.ZIndex = 2
 		end
@@ -3004,15 +3055,15 @@ function Library:CreateWindow(Config)
 		
 		local TabBtn = Create("TextButton", {
 			Size = UDim2.fromOffset(42, 42),
-			BackgroundColor3 = Library.Theme.Element,
-			BackgroundTransparency = 0.22,
+			BackgroundColor3 = Library.Theme.Main,
+			BackgroundTransparency = 0.40,
 			Text = "",
 			AutoButtonColor = false,
 			Parent = TabButtonsHolder,
 		})
 		local tabCorner = Corner(TabBtn, 10, "icon")
 		DualStroke(TabBtn, 0.25, 0.55)
-		TrackElementBg(TabBtn)
+		TrackGlassBg(TabBtn)
 		
 		local ICON_BASE = 22
 		local ICON_ZOOM = 26
