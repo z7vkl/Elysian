@@ -268,7 +268,7 @@ local function ApplySeparators()
 			if sep:IsA("TextLabel") then
 				sep.TextColor3 = Library.Theme.Element
 			elseif sep:IsA("GuiObject") then
-				sep.BackgroundColor3 = Library.Theme.Border
+				sep.BackgroundColor3 = Library.Theme.Element
 			end
 		end
 	end
@@ -557,26 +557,31 @@ function Library:CreateWindow(Config)
 	TrackText(TitleLabel)
 	TitleLabel.Font = Enum.Font.GothamBold
 
-	local SEP_H = 26
-	local SEP_W = 2
+	local CAP_H = 26
+	local CAP_W = 3
+	local CAP_GAP = 8
+	local TITLE_W = 142
+	local BELL_LEFT = 88
 	local SepLeft = Create("Frame", {
 		Name = "SepLeft",
-		Size = UDim2.fromOffset(SEP_W, SEP_H),
-		Position = UDim2.new(0, 148, 0.5, -SEP_H / 2),
-		BackgroundColor3 = Library.Theme.Border,
-		BackgroundTransparency = 0.25,
+		Size = UDim2.fromOffset(CAP_W, CAP_H),
+		Position = UDim2.new(0, TITLE_W + CAP_GAP, 0.5, -math.floor(CAP_H / 2)),
+		BackgroundColor3 = Library.Theme.Element,
+		BackgroundTransparency = 0.30,
 		BorderSizePixel = 0,
 		ZIndex = 30,
 		Parent = TopBar,
 	})
-	Corner(SepLeft, 1)
+	Corner(SepLeft, math.ceil(CAP_W / 2))
 	Library.SeparatorLabels = Library.SeparatorLabels or {}
 	table.insert(Library.SeparatorLabels, SepLeft)
 
+	local tabsStart = TITLE_W + CAP_GAP + CAP_W + CAP_GAP
+	local tabsEndPad = BELL_LEFT + CAP_GAP + CAP_W + CAP_GAP
 	local TabButtonsHolder = Create("ScrollingFrame", {
 		Name = "TabButtonsHolder",
-		Size = UDim2.new(1, -270, 0, 48),
-		Position = UDim2.new(0, 156, 0.5, -24),
+		Size = UDim2.new(1, -(tabsStart + tabsEndPad), 0, 48),
+		Position = UDim2.new(0, tabsStart, 0.5, -24),
 		BackgroundTransparency = 1,
 		ScrollBarThickness = 0,
 		CanvasSize = UDim2.new(0, 0, 0, 0),
@@ -657,59 +662,16 @@ function Library:CreateWindow(Config)
 
 	local SepRight = Create("Frame", {
 		Name = "SepRight",
-		Size = UDim2.fromOffset(SEP_W, SEP_H),
-		Position = UDim2.new(1, -114, 0.5, -SEP_H / 2),
-		BackgroundColor3 = Library.Theme.Border,
-		BackgroundTransparency = 0.25,
+		Size = UDim2.fromOffset(CAP_W, CAP_H),
+		Position = UDim2.new(1, -(BELL_LEFT + CAP_GAP + CAP_W), 0.5, -math.floor(CAP_H / 2)),
+		BackgroundColor3 = Library.Theme.Element,
+		BackgroundTransparency = 0.30,
 		BorderSizePixel = 0,
 		ZIndex = 30,
 		Parent = TopBar,
 	})
-	Corner(SepRight, 1)
+	Corner(SepRight, math.ceil(CAP_W / 2))
 	table.insert(Library.SeparatorLabels, SepRight)
-
-	local FADE_W = 22
-	local LeftTabCover = Create("Frame", {
-		Name = "LeftTabCover",
-		Size = UDim2.fromOffset(FADE_W, 48),
-		Position = UDim2.new(0, 156, 0.5, -24),
-		BackgroundColor3 = Library.Theme.Main,
-		BackgroundTransparency = 0,
-		BorderSizePixel = 0,
-		ZIndex = 18,
-		Parent = TopBar,
-	})
-	Create("UIGradient", {
-		Rotation = 0,
-		Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 0),
-			NumberSequenceKeypoint.new(0.45, 0.35),
-			NumberSequenceKeypoint.new(1, 1),
-		}),
-		Parent = LeftTabCover,
-	})
-	table.insert(Library.GlassBackgrounds, LeftTabCover)
-
-	local RightTabCover = Create("Frame", {
-		Name = "RightTabCover",
-		Size = UDim2.fromOffset(FADE_W, 48),
-		Position = UDim2.new(1, -114 - FADE_W, 0.5, -24),
-		BackgroundColor3 = Library.Theme.Main,
-		BackgroundTransparency = 0,
-		BorderSizePixel = 0,
-		ZIndex = 18,
-		Parent = TopBar,
-	})
-	Create("UIGradient", {
-		Rotation = 0,
-		Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 1),
-			NumberSequenceKeypoint.new(0.55, 0.35),
-			NumberSequenceKeypoint.new(1, 0),
-		}),
-		Parent = RightTabCover,
-	})
-	table.insert(Library.GlassBackgrounds, RightTabCover)
 	local function makeGlassBtn(parent, xOffset)
 		local btn = Create("TextButton", {
 			Size = UDim2.fromOffset(42, 42),
@@ -849,7 +811,7 @@ function Library:CreateWindow(Config)
 	end)
 
 	
-	TabButtonsHolder.Size = UDim2.new(1, -270, 0, 48)
+	TabButtonsHolder.Size = UDim2.new(1, -(tabsStart + tabsEndPad), 0, 48)
 
 	local BodyFrame = Create("Frame", {
 		Name = "BodyFrame", Size = UDim2.new(1, 0, 1, -62), Position = UDim2.fromOffset(0, 62),
