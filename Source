@@ -1,4 +1,3 @@
-
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
@@ -260,6 +259,20 @@ local function ApplyOutline()
 			f.BackgroundColor3 = darker
 		end
 	end
+	-- Failsafe sweep: walk every live ScreenGui this library owns and
+	-- force-sync every outline stroke by name, in case a stroke was ever
+	-- created without reaching the tracked list (e.g. tab icons / topbar
+	-- buttons created after a theme reload). This guarantees the outline
+	-- colour always reaches every tab icon / titlebar button reliably.
+	local function sweep(root)
+		if not root then return end
+		for _, d in ipairs(root:GetDescendants()) do
+			if d:IsA("UIStroke") and d.Name == "ElysianOutlineStroke" then
+				d.Color = Library.Theme.Border
+			end
+		end
+	end
+	sweep(Library.ScreenGui)
 end
 
 local function ApplySeparators()
@@ -741,7 +754,7 @@ function Library:CreateWindow(Config)
 	else
 		local BellTxt = Create("TextLabel", {
 			Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
-			Text = "ðŸ””", TextSize = 14, Parent = BellBtn,
+			Text = "🔔", TextSize = 14, Parent = BellBtn,
 		})
 		TrackText(BellTxt)
 	end
@@ -765,7 +778,7 @@ function Library:CreateWindow(Config)
 	else
 		MinusTxt = Create("TextLabel", {
 			Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
-			Text = "âˆ’", TextSize = 16, Parent = CloseBtn,
+			Text = "−", TextSize = 16, Parent = CloseBtn,
 		})
 		TrackText(MinusTxt)
 	end
@@ -782,7 +795,7 @@ function Library:CreateWindow(Config)
 				MinusIcon.Image = minusImg
 			end
 		elseif MinusTxt then
-			MinusTxt.Text = minimized and "â–¼" or "âˆ’"
+			MinusTxt.Text = minimized and "▼" or "−"
 		end
 	end
 
@@ -827,10 +840,18 @@ function Library:CreateWindow(Config)
 
 	local BgImage = Create("ImageLabel", {
 		Name = "BackgroundImage", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
-		ImageTransparency = 0.82, ScaleType = Enum.ScaleType.Crop, ZIndex = 0, Parent = BodyFrame,
+		ImageTransparency = 0.82, ScaleType = Enum.ScaleType.Crop, ZIndex = 0,
+		Image = Library.Theme.BackgroundImage or "",
+		Visible = (Library.Theme.BackgroundImage ~= nil and Library.Theme.BackgroundImage ~= ""),
+		Parent = BodyFrame,
 	})
-	Library.SetBackgroundImage = function(url)
+	-- Obsidian-style background image: crops to fill the window body behind
+	-- all content, faded via ImageTransparency so it never fights readability.
+	Library.SetBackgroundImage = function(url, transparency)
 		Library.Theme.BackgroundImage = url or ""
+		if transparency ~= nil then
+			BgImage.ImageTransparency = math.clamp(transparency, 0, 1)
+		end
 		if url and url ~= "" then BgImage.Image = url BgImage.Visible = true
 		else BgImage.Image = "" BgImage.Visible = false end
 	end
@@ -1148,7 +1169,7 @@ function Library:CreateWindow(Config)
 		local t = os.date("%H:%M:%S")
 		local text = tostring(contentText or "")
 		if title and tostring(title) ~= "" and tostring(title) ~= "Elysian" then
-			text = tostring(title) .. " Â· " .. text
+			text = tostring(title) .. " · " .. text
 		end
 		table.insert(Library.NotificationLog, { Time = t, Text = text, Title = tostring(title or "") })
 		while #Library.NotificationLog > 100 do
@@ -1519,10 +1540,12 @@ function Library:CreateWindow(Config)
 		end
 
 		function Group:AddDivider()
+			-- Slightly thicker divider (2px, rounded) for clearer section separation
 			local div = Create("Frame", {
-				Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = Library.Theme.Accent,
+				Size = UDim2.new(1, 0, 0, 2), BackgroundColor3 = Library.Theme.Accent,
 				BackgroundTransparency = 0.45, BorderSizePixel = 0, LayoutOrder = NextOrder(), Parent = Container,
 			})
+			Corner(div, 1)
 			table.insert(Library.DividerFrames, div)
 			return div
 		end
@@ -1709,23 +1732,42 @@ function Library:CreateWindow(Config)
 				TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, Parent = Holder,
 			})
 			TrackText(Top)
+			-- Track is inset slightly so the end-of-slider knob never clips
 			local Bar = Create("TextButton", {
-				Size = UDim2.new(1, 0, 0, 8), Position = UDim2.fromOffset(0, 22),
+				Size = UDim2.new(1, -14, 0, 6), Position = UDim2.fromOffset(7, 24),
 				BackgroundColor3 = Library.Theme.Card, Text = "", AutoButtonColor = false, Parent = Holder,
 			})
-			Corner(Bar, 4)
+			Corner(Bar, 3)
 			TrackElementBg(Bar)
 			local Fill = Create("Frame", {
 				Size = UDim2.new((SliderObj.Value - Min) / math.max(Max - Min, 1e-6), 0, 1, 0),
 				BackgroundColor3 = Library.Theme.Accent, Parent = Bar,
 			})
-			Corner(Fill, 4)
+			Corner(Fill, 3)
+			-- Circular knob riding the end of the fill, professional slider look
+			local Knob = Create("Frame", {
+				Size = UDim2.fromOffset(14, 14),
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.new((SliderObj.Value - Min) / math.max(Max - Min, 1e-6), 0, 0.5, 0),
+				BackgroundColor3 = Library.Theme.Text,
+				BorderSizePixel = 0,
+				ZIndex = 2,
+				Parent = Bar,
+			})
+			Corner(Knob, 7)
+			local KnobStroke = Stroke(Knob, 0.25)
+			KnobStroke.Thickness = 1.25
+			local function SetKnob(pct)
+				Knob.Position = UDim2.new(pct, 0, 0.5, 0)
+			end
 			function SliderObj:SetValue(val)
 				val = math.clamp(val, Min, Max)
 				if Rounding == 0 then val = math.floor(val + 0.5)
 				else val = tonumber(string.format("%." .. Rounding .. "f", val)) end
 				self.Value = val
-				Fill.Size = UDim2.new((val - Min) / math.max(Max - Min, 1e-6), 0, 1, 0)
+				local pct = (val - Min) / math.max(Max - Min, 1e-6)
+				Fill.Size = UDim2.new(pct, 0, 1, 0)
+				SetKnob(pct)
 				Top.Text = (Opts.Text or Flag) .. ": " .. tostring(val)
 				if Opts.Callback then Opts.Callback(val) end
 			end
@@ -1748,11 +1790,16 @@ function Library:CreateWindow(Config)
 		end
 
 		function Group:AddDropdown(Flag, Opts)
+			Opts = Opts or {}
 			local Values = Opts.Values or {}
+			local Multi = Opts.Multi == true
+			local Searchable = Opts.Searchable == true
 			local DropObj: any = { Value = Opts.Default }
+			if Multi and DropObj.Value == nil then DropObj.Value = {} end
 			local open = false
 			local rebuild
 			local Chevron
+
 			if Opts.Text then
 				local L = Create("TextLabel", {
 					Size = UDim2.new(1, 0, 0, 16), BackgroundTransparency = 1, Text = Opts.Text,
@@ -1760,8 +1807,9 @@ function Library:CreateWindow(Config)
 				})
 				TrackText(L)
 			end
+
 			local Btn = Create("TextButton", {
-				Size = UDim2.new(1, 0, 0, 30), BackgroundColor3 = Library.Theme.Card,
+				Size = UDim2.new(1, 0, 0, 32), BackgroundColor3 = Library.Theme.Card,
 				BackgroundTransparency = 0.35, Text = "",
 				LayoutOrder = NextOrder(), Parent = Container,
 			})
@@ -1769,48 +1817,62 @@ function Library:CreateWindow(Config)
 			TrackElementBg(Btn)
 
 			local IconsMap = Opts.Icons or {}
-			local SelectedIcon = Create("ImageLabel", {
-				Size = UDim2.fromOffset(16, 16),
-				Position = UDim2.fromOffset(8, 7),
-				BackgroundTransparency = 1,
-				Image = "",
+
+			-- Faint circular backdrop behind the selected-value icon (req. 3)
+			local IconCircle = Create("Frame", {
+				Size = UDim2.fromOffset(22, 22),
+				Position = UDim2.fromOffset(6, 5),
+				BackgroundColor3 = Library.Theme.Element,
+				BackgroundTransparency = 0.55,
+				BorderSizePixel = 0,
 				Visible = false,
 				Parent = Btn,
 			})
+			Corner(IconCircle, 11, "element")
+			TrackElementBg(IconCircle)
+
+			local SelectedIcon = Create("ImageLabel", {
+				Size = UDim2.fromOffset(20, 20), -- larger icon size, per request
+				Position = UDim2.fromOffset(1, 1),
+				BackgroundTransparency = 1,
+				Image = "",
+				ScaleType = Enum.ScaleType.Fit,
+				Visible = false,
+				Parent = IconCircle,
+			})
 			TrackIcon(SelectedIcon)
 
+			-- Value text sits on the left; checkbox moves to the RIGHT end (req. 3)
 			local TextLbl = Create("TextLabel", {
-				Size = UDim2.new(1, -46, 1, 0), Position = UDim2.fromOffset(28, 0),
+				Size = UDim2.new(1, -66, 1, 0), Position = UDim2.fromOffset(10, 0),
 				BackgroundTransparency = 1, Text = "",
-				TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, Parent = Btn,
+				TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left,
+				TextTruncate = Enum.TextTruncate.AtEnd,
+				Parent = Btn,
 			})
 			TrackText(TextLbl)
-			local function resolveIcon(val)
-				local key = tostring(val)
-				local ic = IconsMap[key]
-				if not ic or ic == "" then return "" end
-				if type(ic) == "string" and not string.find(ic, "rbxasset", 1, true) then
-					return Lucide(ic) or ""
-				end
-				return tostring(ic)
-			end
-			local function setDisplay(val)
-				local t = (val == nil) and "" or tostring(val)
-				if t == "---" or t == "nil" then t = "" end
-				TextLbl.Text = t
-				local img = resolveIcon(val)
-				if img ~= "" then
-					SelectedIcon.Image = img
-					SelectedIcon.Visible = true
-					TextLbl.Position = UDim2.fromOffset(28, 0)
-					TextLbl.Size = UDim2.new(1, -46, 1, 0)
-				else
-					SelectedIcon.Visible = false
-					TextLbl.Position = UDim2.fromOffset(8, 0)
-					TextLbl.Size = UDim2.new(1, -30, 1, 0)
-				end
-			end
-			setDisplay(DropObj.Value)
+			TextLbl.TextColor3 = Library.Theme.SubText
+
+			-- Right-side checkbox, indicates whether anything is currently selected
+			local CheckBtn = Create("Frame", {
+				Size = UDim2.fromOffset(18, 18),
+				Position = UDim2.new(1, -44, 0.5, -9),
+				BackgroundColor3 = Library.Theme.Element,
+				BackgroundTransparency = 0.35,
+				BorderSizePixel = 0,
+				Parent = Btn,
+			})
+			Corner(CheckBtn, 5, "element") Stroke(CheckBtn, 0.45)
+			local CheckMark = Create("ImageLabel", {
+				Size = UDim2.fromOffset(13, 13),
+				Position = UDim2.fromOffset(2.5, 2.5),
+				BackgroundTransparency = 1,
+				Image = Lucide("check"),
+				ImageTransparency = 1,
+				ScaleType = Enum.ScaleType.Fit,
+				Parent = CheckBtn,
+			})
+			TrackIcon(CheckMark)
 
 			local chevronImg = Lucide("chevron-down")
 			if chevronImg ~= "" then
@@ -1826,6 +1888,72 @@ function Library:CreateWindow(Config)
 				})
 				TrackText(Chevron)
 			end
+
+			local function resolveIcon(val)
+				local key = tostring(val)
+				local ic = IconsMap[key]
+				if not ic or ic == "" then return "" end
+				if type(ic) == "string" and not string.find(ic, "rbxasset", 1, true) then
+					return Lucide(ic) or ""
+				end
+				return tostring(ic)
+			end
+
+			local function isSelected(v)
+				if Multi then
+					if type(DropObj.Value) ~= "table" then return false end
+					for _, sv in ipairs(DropObj.Value) do
+						if sv == v then return true end
+					end
+					return false
+				else
+					return DropObj.Value == v
+				end
+			end
+
+			local function selectedList()
+				if Multi then
+					return (type(DropObj.Value) == "table") and DropObj.Value or {}
+				else
+					if DropObj.Value == nil then return {} end
+					return { DropObj.Value }
+				end
+			end
+
+			-- "No value selected" placeholder + comma-joined multi-value display (req. 3)
+			local function setDisplay()
+				local list = selectedList()
+				if #list == 0 then
+					TextLbl.Text = "No value selected"
+					TextLbl.TextColor3 = Library.Theme.SubText
+				else
+					local names = {}
+					for _, v in ipairs(list) do
+						table.insert(names, tostring(v))
+					end
+					TextLbl.Text = table.concat(names, ", ")
+					TextLbl.TextColor3 = Library.Theme.Text
+				end
+
+				local img = (not Multi and #list == 1) and resolveIcon(list[1]) or ""
+				if img ~= "" then
+					SelectedIcon.Image = img
+					SelectedIcon.Visible = true
+					IconCircle.Visible = true
+					TextLbl.Position = UDim2.fromOffset(36, 0)
+					TextLbl.Size = UDim2.new(1, -92, 1, 0)
+				else
+					SelectedIcon.Visible = false
+					IconCircle.Visible = false
+					TextLbl.Position = UDim2.fromOffset(10, 0)
+					TextLbl.Size = UDim2.new(1, -66, 1, 0)
+				end
+
+				local active = #list > 0
+				CheckMark.ImageTransparency = active and 0 or 1
+				CheckMark.ImageColor3 = Library.Theme.Accent
+			end
+			setDisplay()
 
 			local function setChevronOpen(isOpen)
 				if not Chevron then return end
@@ -1849,110 +1977,197 @@ function Library:CreateWindow(Config)
 				PaddingRight = UDim.new(0, 4),
 				Parent = ListFrame,
 			})
+
+			-- Obsidian-style embedded search bar, built into the dropdown box itself (req. 3)
+			local SearchBox = nil
+			if Searchable then
+				SearchBox = Create("TextBox", {
+					Size = UDim2.new(1, 0, 0, 26),
+					BackgroundColor3 = Library.Theme.Element,
+					BackgroundTransparency = 0.35,
+					Text = "",
+					PlaceholderText = "Search...",
+					TextSize = 12,
+					ClearTextOnFocus = false,
+					TextXAlignment = Enum.TextXAlignment.Left,
+					LayoutOrder = 0,
+					Parent = ListFrame,
+				})
+				Corner(SearchBox, 5, "element") Stroke(SearchBox, 0.55) TrackText(SearchBox)
+				TrackElementBg(SearchBox)
+				Create("UIPadding", {
+					PaddingLeft = UDim.new(0, 8),
+					PaddingRight = UDim.new(0, 8),
+					Parent = SearchBox,
+				})
+			end
+
 			local itemButtons = {}
 			local checkUpdates = {}
 
 			function DropObj:SetValue(val)
-				self.Value = val
-				setDisplay(val)
+				if Multi then
+					self.Value = (type(val) == "table") and val or {}
+				else
+					self.Value = val
+				end
+				setDisplay()
 				for _, fn in ipairs(checkUpdates) do
 					pcall(fn)
 				end
-				if Opts.Callback then Opts.Callback(val) end
-			end
-			function DropObj:SetValues(vals)
-				Values = vals
-				rebuild(vals)
+				if Opts.Callback then Opts.Callback(self.Value) end
 			end
 
-			rebuild = function(vals)
+			function DropObj:Toggle(val)
+				if not Multi then
+					self:SetValue(val)
+					return
+				end
+				local list = (type(self.Value) == "table") and self.Value or {}
+				local newList, found = {}, false
+				for _, sv in ipairs(list) do
+					if sv == val then
+						found = true
+					else
+						table.insert(newList, sv)
+					end
+				end
+				if not found then table.insert(newList, val) end
+				self:SetValue(newList)
+			end
+
+			function DropObj:SetValues(vals)
+				Values = vals
+				rebuild(SearchBox and SearchBox.Text or "")
+			end
+
+			rebuild = function(filter)
 				for _, b in ipairs(itemButtons) do b:Destroy() end
 				table.clear(itemButtons)
 				table.clear(checkUpdates)
 				local elemR = math.max(0, math.floor((Library.CornerRadius or 15) * 0.55 + 0.5))
 				if (Library.CornerRadius or 15) == 0 then elemR = 0 end
 				local checkR = math.max(2, math.min(elemR, 6))
-				for _, v in ipairs(vals) do
-					local Item = Create("TextButton", {
-						Size = UDim2.new(1, 0, 0, 30), BackgroundTransparency = 1,
-						Text = "", TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, Parent = ListFrame,
-					})
+				local q = (filter or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
 
-					local CheckBox = Create("Frame", {
-						Size = UDim2.fromOffset(16, 16),
-						Position = UDim2.fromOffset(6, 7),
-						BackgroundColor3 = Library.Theme.Element,
-						BackgroundTransparency = 0.35,
-						BorderSizePixel = 0,
-						Parent = Item,
-					})
-					Corner(CheckBox, checkR, "element")
-					Stroke(CheckBox, 0.45)
-					local CheckMark = Create("ImageLabel", {
-						Size = UDim2.fromOffset(12, 12),
-						Position = UDim2.fromOffset(2, 2),
-						BackgroundTransparency = 1,
-						Image = Lucide("check"),
-						ImageTransparency = 1,
-						ScaleType = Enum.ScaleType.Fit,
-						Parent = CheckBox,
-					})
-					TrackIcon(CheckMark)
+				for _, v in ipairs(Values) do
+					if q ~= "" and not string.find(tostring(v):lower(), q, 1, true) then
+						-- filtered out by search, skip creating the row entirely
+					else
+						local Item = Create("TextButton", {
+							Size = UDim2.new(1, 0, 0, 30), BackgroundTransparency = 1,
+							Text = "", TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, Parent = ListFrame,
+						})
 
-					local function updateCheck()
-						local selected = (DropObj.Value == v)
-						CheckBox.BackgroundColor3 = Library.Theme.Element
-						CheckBox.BackgroundTransparency = 0.35
-						if selected then
-							CheckMark.ImageTransparency = 0
-							CheckMark.ImageColor3 = Library.Theme.Accent
-						else
-							CheckMark.ImageTransparency = 1
+						local rowIcon = resolveIcon(v)
+						local labelX = 10
+						if rowIcon ~= "" then
+							-- Faint circle backdrop for row icons too (req. 3)
+							local RowIconCircle = Create("Frame", {
+								Size = UDim2.fromOffset(22, 22),
+								Position = UDim2.fromOffset(6, 4),
+								BackgroundColor3 = Library.Theme.Element,
+								BackgroundTransparency = 0.55,
+								BorderSizePixel = 0,
+								Parent = Item,
+							})
+							Corner(RowIconCircle, 11, "element")
+							TrackElementBg(RowIconCircle)
+							local ic = Create("ImageLabel", {
+								Size = UDim2.fromOffset(20, 20),
+								Position = UDim2.fromOffset(1, 1),
+								BackgroundTransparency = 1,
+								Image = rowIcon,
+								ScaleType = Enum.ScaleType.Fit,
+								Parent = RowIconCircle,
+							})
+							TrackIcon(ic)
+							labelX = 36
 						end
-					end
-					updateCheck()
-					table.insert(checkUpdates, updateCheck)
 
-					local rowIcon = resolveIcon(v)
-					local labelX = 28
-					if rowIcon ~= "" then
-						local ic = Create("ImageLabel", {
-							Size = UDim2.fromOffset(16, 16),
-							Position = UDim2.fromOffset(28, 7),
+						local itemLbl = Create("TextLabel", {
+							Size = UDim2.new(1, -labelX - 32, 1, 0),
+							Position = UDim2.fromOffset(labelX, 0),
 							BackgroundTransparency = 1,
-							Image = rowIcon,
+							Text = tostring(v),
+							TextSize = 12,
+							TextXAlignment = Enum.TextXAlignment.Left,
+							TextTruncate = Enum.TextTruncate.AtEnd,
 							Parent = Item,
 						})
-						TrackIcon(ic)
-						labelX = 50
+						TrackText(itemLbl)
+
+						-- Checkbox moved to the RIGHT of the value text (req. 3)
+						local ItemCheck = Create("Frame", {
+							Size = UDim2.fromOffset(16, 16),
+							Position = UDim2.new(1, -22, 0.5, -8),
+							BackgroundColor3 = Library.Theme.Element,
+							BackgroundTransparency = 0.35,
+							BorderSizePixel = 0,
+							Parent = Item,
+						})
+						Corner(ItemCheck, checkR, "element")
+						Stroke(ItemCheck, 0.45)
+						local ItemCheckMark = Create("ImageLabel", {
+							Size = UDim2.fromOffset(12, 12),
+							Position = UDim2.fromOffset(2, 2),
+							BackgroundTransparency = 1,
+							Image = Lucide("check"),
+							ImageTransparency = 1,
+							ScaleType = Enum.ScaleType.Fit,
+							Parent = ItemCheck,
+						})
+						TrackIcon(ItemCheckMark)
+
+						local function updateCheck()
+							local selected = isSelected(v)
+							ItemCheck.BackgroundColor3 = Library.Theme.Element
+							ItemCheck.BackgroundTransparency = 0.35
+							if selected then
+								ItemCheckMark.ImageTransparency = 0
+								ItemCheckMark.ImageColor3 = Library.Theme.Accent
+							else
+								ItemCheckMark.ImageTransparency = 1
+							end
+						end
+						updateCheck()
+						table.insert(checkUpdates, updateCheck)
+
+						Item.MouseButton1Click:Connect(function()
+							if Multi then
+								DropObj:Toggle(v)
+								-- keep the list open for multi-select picking
+							else
+								DropObj:SetValue(v)
+								open = false
+								ListFrame.Visible = false
+								setChevronOpen(false)
+							end
+						end)
+						table.insert(itemButtons, Item)
 					end
-					local itemLbl = Create("TextLabel", {
-						Size = UDim2.new(1, -labelX - 6, 1, 0),
-						Position = UDim2.fromOffset(labelX, 0),
-						BackgroundTransparency = 1,
-						Text = tostring(v),
-						TextSize = 12,
-						TextXAlignment = Enum.TextXAlignment.Left,
-						Parent = Item,
-					})
-					TrackText(itemLbl)
-					Item.MouseButton1Click:Connect(function()
-						DropObj:SetValue(v)
-						open = false
-						ListFrame.Visible = false
-						setChevronOpen(false)
-					end)
-					table.insert(itemButtons, Item)
 				end
 			end
-			rebuild(Values)
+			rebuild("")
+
+			if SearchBox then
+				SearchBox:GetPropertyChangedSignal("Text"):Connect(function()
+					rebuild(SearchBox.Text)
+				end)
+			end
 
 			Btn.MouseButton1Click:Connect(function()
 				open = not open
 				ListFrame.Visible = open
 				setChevronOpen(open)
 				if open then
-					rebuild(Values)
+					rebuild(SearchBox and SearchBox.Text or "")
+					if SearchBox then
+						SearchBox.Text = ""
+						task.defer(function()
+							if SearchBox and SearchBox.Parent then SearchBox:CaptureFocus() end
+						end)
+					end
 				end
 			end)
 			getgenv().Options[Flag] = DropObj
@@ -2717,8 +2932,9 @@ function Library:CreateWindow(Config)
 			ZIndex = 2,
 		})
 		Corner(BoxInner, currentRadius, "window")
-		local gbOutline = Stroke(BoxInner, 0.12)
-		gbOutline.Thickness = 1.25
+		-- Groupbox title/border outline made more visible: lower transparency + thicker stroke
+		local gbOutline = Stroke(BoxInner, 0.0)
+		gbOutline.Thickness = 1.5
 		ShadowStroke(BoxInner, 0.50)
 		TrackGroupboxBg(BoxInner)
 
@@ -2738,7 +2954,7 @@ function Library:CreateWindow(Config)
 			Position = UDim2.new(0, 6, 1, -1),
 			BackgroundColor3 = (function()
 				local h, s, v = Library.Theme.Border:ToHSV()
-				return Color3.fromHSV(h, s, math.clamp(v * 0.22, 0, 1))
+				return Color3.fromHSV(h, s, math.clamp(v * 0.45, 0, 1))
 			end)(),
 			BackgroundTransparency = 0,
 			BorderSizePixel = 0,
@@ -3165,6 +3381,13 @@ function Library:CreateWindow(Config)
 	end)
 
 	Library.ScreenGui = ScreenGui
+
+	-- Obsidian-style background image support: set via Config.BackgroundImage
+	-- at window creation, or anytime afterward via Library.SetBackgroundImage
+	if Config.BackgroundImage and Config.BackgroundImage ~= "" and Library.SetBackgroundImage then
+		Library.SetBackgroundImage(Config.BackgroundImage, Config.BackgroundImageTransparency)
+	end
+
 	return Window, MasterContainer
 end
 
@@ -3364,7 +3587,7 @@ function Library:CreateWindow(Config)
 			else
 				local ResizeTxt = Create("TextLabel", {
 					Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
-					Text = "â¤¡", TextSize = 14, Parent = ResizeHandle,
+					Text = "⤡", TextSize = 14, Parent = ResizeHandle,
 				})
 				TrackText(ResizeTxt)
 			end
