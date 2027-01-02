@@ -1,5 +1,5 @@
 -- Upload the updated sourcelib.lua to your repository first.
-local source = game:HttpGet("https://raw.githubusercontent.com/z7vkl/Elysian/refs/heads/main/Source.lua")
+local source = game:HttpGet("https://raw.githubusercontent.com/z7vkl/Elysian/refs/heads/main/Source")
 local chunk, err = loadstring(source)
 assert(chunk, err)
 local Library = chunk()
